@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Button, Wordmark } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -26,6 +27,8 @@ export default function DashboardPage() {
 }
 
 async function Account() {
+  // Session checks read the clock (token expiry), so this must never be prerendered.
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   // The proxy already redirects signed-out visitors; this is the real check next to the data.
