@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Button, Input, MonoUrl, Row, Segmented } from "./index";
+import { Button, CopyLink, Input, MonoUrl, Row, Segmented } from "./index";
 
 describe("Button", () => {
   it("defaults to type=button so it never submits a form by accident", () => {
@@ -13,6 +13,24 @@ describe("Button", () => {
   it("applies the requested variant", () => {
     render(<Button variant="accent">Add files</Button>);
     expect(screen.getByRole("button")).toHaveAttribute("data-variant", "accent");
+  });
+});
+
+describe("CopyLink", () => {
+  it("icon-only buttons are square with an accessible name", () => {
+    render(<CopyLink url="https://ezdeck.vercel.app/a/b" label="Copy link to b" />);
+    const button = screen.getByRole("button", { name: "Copy link to b" });
+    expect(button.className).toContain("size-11");
+    expect(button.className).not.toContain("px-4");
+  });
+
+  it("copies the link and confirms", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<CopyLink url="https://ezdeck.vercel.app/a/b" withLabel />);
+    await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    expect(writeText).toHaveBeenCalledWith("https://ezdeck.vercel.app/a/b");
+    expect(await screen.findByText("Copied")).toBeInTheDocument();
   });
 });
 
@@ -109,5 +127,13 @@ describe("Segmented", () => {
     expect(screen.getByRole("radio", { name: "Semester" })).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     expect(screen.getByRole("radio", { name: "7 days" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("cn", () => {
+  it("lets later classes override conflicting earlier ones", async () => {
+    const { cn } = await import("./cn");
+    expect(cn("h-11 px-4", "px-0")).toBe("h-11 px-0");
+    expect(cn("text-ink", false, undefined, "text-muted")).toBe("text-muted");
   });
 });
