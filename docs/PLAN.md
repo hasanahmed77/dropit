@@ -139,10 +139,10 @@ CI (GitHub Actions) on every PR: lint → typecheck → unit → integration and
 
 ## 6. Product backlog
 
-Points in brackets. **Total: 142 points.**
+Points in brackets. **Total: 146 points.**
 
 ### E0 Foundations (13)
-- **F-01** [2] Next.js (App Router, TS strict), ESLint, Prettier, pnpm, folder structure
+- **F-01** [2] Next.js (App Router, TS strict), ESLint, Prettier, npm, folder structure
 - **F-02** [3] Supabase CLI local dev, migrations in repo, generated DB types
 - **F-03** [3] GitHub Actions CI: lint, typecheck, unit, build, Playwright smoke test
 - **F-04** [2] Vercel project, preview deploys, env vars, separate staging and prod Supabase projects
@@ -180,13 +180,14 @@ Points in brackets. **Total: 142 points.**
 - **P-03** [5] PIN gate: auto-submit on the 4th digit. A signed httpOnly cookie grants access to that folder only.
 - **P-04** [3] Upstash rate limits: PIN tries per IP+folder, uploads per user, viewer per IP
 
-### E6 Background jobs (28)
+### E6 Background jobs (30)
 - **J-01** [5] Enqueue a job when an upload completes (pgmq). Status column drives the UI.
 - **J-02** [5] Worker service (Node, Docker, Fly.io): poll the queue, retries with backoff, dead-letter queue, idempotent handlers
 - **J-03** [8] PPTX/DOCX → PDF conversion with LibreOffice headless. Store `preview_path`.
 - **J-04** [5] ClamAV scan: `scanning → ready | rejected`. The viewer only shows `ready` files.
 - **J-05** [3] Nightly pg_cron cleanup of expired folders: rows and storage objects
 - **J-06** [2] Live status in the folder screen via Supabase Realtime
+- **J-07** [2] `docker compose up` runs the worker next to local Supabase, so the whole system starts with one command
 
 ### E7 Safety (9)
 - **S-01** [2] "Report this link" + reports table
@@ -194,7 +195,7 @@ Points in brackets. **Total: 142 points.**
 - **S-03** [2] Security headers / CSP, `nosniff`, `Content-Disposition` on downloads
 - **S-04** [2] Threat model doc (STRIDE-lite) in `docs/`
 
-### E8 Quality and launch (21)
+### E8 Quality and launch (23)
 - **Q-01** [5] Full Playwright suite of critical paths, run against preview deploys in CI
 - **Q-02** [3] pgTAP RLS test suite
 - **Q-03** [2] Sentry (web and worker) + structured logs
@@ -202,6 +203,7 @@ Points in brackets. **Total: 142 points.**
 - **Q-05** [3] k6 load test of viewer and PIN endpoint, results published
 - **Q-06** [3] README: architecture diagram, ADR index, demo GIF, live link, CI badge
 - **Q-07** [2] Sign-in page polish, Open Graph image, favicon
+- **Q-08** [2] *(Optional)* Dockerfile for the Next.js app using `output: "standalone"`, showing it can run outside Vercel
 
 ---
 
@@ -214,10 +216,10 @@ Points in brackets. **Total: 142 points.**
 | **2** | Uploading works | U-01, U-02, U-03, U-04, D-04 | 18 |
 | **3** | **MVP: present from a real classroom PC** | V-01 – V-05, U-05 | 19 |
 | **4** | Privacy controls | P-01 – P-04, Q-02 | 17 |
-| **5** | Background jobs I: queue, worker, conversion | J-01, J-02, J-03 | 18 |
+| **5** | Background jobs I: queue, worker, conversion | J-01, J-02, J-03, J-07 | 20 |
 | **6** | Background jobs II + safety | J-04, J-05, J-06, S-01, S-02, S-03 | 17 |
-| **7** | Hardening and launch | Q-01, Q-03 – Q-07, S-04 | 20 |
-| | | **Total** | **142** |
+| **7** | Hardening and launch | Q-01, Q-03 – Q-08, S-04 | 22 |
+| | | **Total** | **146** |
 
 **At the end of Sprint 3, start using it yourself.** Use it for your own
 presentations and get classmates on it. A line like "Used by 60+ students
