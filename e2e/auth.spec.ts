@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Seeded by supabase/seed.sql; local and CI only.
-const email = process.env.E2E_TEST_EMAIL ?? "test@dropit.local";
-const password = process.env.E2E_TEST_PASSWORD ?? "dropit-local-test";
+const email = process.env.E2E_TEST_EMAIL ?? "test@ezdeck.local";
+const password = process.env.E2E_TEST_PASSWORD ?? "ezdeck-local-test";
 
 test("test account signs in, lands on the dashboard, and signs out", async ({ page }) => {
   await page.goto("/dashboard");

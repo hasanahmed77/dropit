@@ -1,36 +1,71 @@
 import { Suspense } from "react";
-import { MonoUrl, Wordmark } from "@/components/ui";
+import { AppHeader, MonoUrl } from "@/components/ui";
 import { SignInForm } from "./sign-in-form";
+
+const STEPS = [
+  ["Upload", "from your phone, the night before."],
+  ["Name it", "with your course code, like cse327."],
+  ["Type the link", "on any computer. No login there."],
+] as const;
 
 export default function SignInPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col px-6 pt-7 pb-8">
-      <Wordmark />
-      <h1 className="mt-24 text-[46px] leading-[0.98] font-extrabold tracking-[-0.03em]">
-        Your files.
-        <br />A link you can actually remember.
-      </h1>
+    <>
+      <AppHeader />
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center lg:gap-20 lg:px-12 lg:py-20">
+        <section className="flex flex-col">
+          <h1 className="text-[46px] leading-[0.98] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-[80px]">
+            Your files.
+            <br />A link you can actually remember.
+          </h1>
 
-      <div className="mt-10 border-[1.5px] border-ink">
-        <p className="border-b-[1.5px] border-ink px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-muted">
-          TYPE THIS ON ANY COMPUTER
-        </p>
-        <p className="px-3 py-4 text-[19px]">
-          <MonoUrl username="you" folder="cse327" highlight="username" />
-        </p>
-      </div>
+          <div className="mt-10 border-[1.5px] border-ink lg:mt-12">
+            <p className="border-b-[1.5px] border-ink px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-muted">
+              TYPE THIS ON ANY COMPUTER
+            </p>
+            <p className="px-3 py-4 text-[19px] lg:px-4 lg:py-5 lg:text-[26px]">
+              <MonoUrl username="you" folder="cse327" highlight="username" />
+            </p>
+          </div>
 
-      <p className="mt-4 text-[15px] leading-[1.45] text-muted">
-        No Gmail, no 2FA, no logging out of the teacher&apos;s PC. Upload from your phone, open it
-        from anywhere.
-      </p>
+          <p className="mt-4 max-w-xl text-[15px] leading-[1.45] text-muted lg:text-lg">
+            No Gmail, no 2FA, no logging out of the teacher&apos;s PC. Upload from your phone, open
+            it from anywhere.
+          </p>
 
-      <div className="flex-1" />
+          <ol className="mt-10 hidden border-t-[1.5px] border-ink sm:grid sm:grid-cols-3">
+            {STEPS.map(([title, body], i) => (
+              <li
+                key={title}
+                className="flex flex-col gap-1 border-ink py-4 pr-4 sm:border-r-[1.5px] sm:px-4 sm:first:pl-0 sm:last:border-r-0"
+              >
+                <span className="font-mono text-sm font-bold text-accent-text">{i + 1}</span>
+                <span className="font-bold">{title}</span>
+                <span className="text-sm text-muted">{body}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      {/* Reads ?next= and ?error=, which are request-time data. */}
-      <Suspense>
-        <SignInForm />
-      </Suspense>
-    </main>
+        <section
+          aria-labelledby="sign-in-heading"
+          className="flex flex-col lg:border-[1.5px] lg:border-ink lg:bg-card lg:p-10"
+        >
+          <h2
+            id="sign-in-heading"
+            className="mb-2 hidden text-3xl font-extrabold tracking-[-0.02em] lg:block"
+          >
+            Sign in to upload
+          </h2>
+          <p className="mb-8 hidden text-muted lg:block">
+            One tap with Google, on your own device. You never sign in on the teacher&apos;s PC.
+          </p>
+          {/* Reads ?next= and ?error=, which are request-time data. */}
+          <Suspense>
+            <SignInForm />
+          </Suspense>
+        </section>
+      </main>
+    </>
   );
 }

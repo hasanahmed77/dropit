@@ -1,3 +1,4 @@
+export { AppHeader } from "./app-header";
 export { Button, type ButtonProps } from "./button";
 export { Input, type InputProps } from "./input";
 export { MonoUrl, type MonoUrlProps } from "./mono-url";

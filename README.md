@@ -1,7 +1,9 @@
-# dropit
+# ezdeck
 
-Repo-style file sharing for students: `dropit/<username>/<folder>` opens your files on any
-computer, no login. Upload from your phone; present from the teacher's PC.
+**Live: [ezdeck.vercel.app](https://ezdeck.vercel.app)**
+
+Repo-style file sharing for students: `ezdeck.vercel.app/<username>/<folder>` opens your files on
+any computer, no login. Upload from your phone; present from the teacher's PC.
 
 See [docs/PLAN.md](docs/PLAN.md) for the architecture, backlog and sprint plan, and the
 [project board](https://github.com/users/hasanahmed77/projects/3) for progress.

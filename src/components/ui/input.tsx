@@ -3,7 +3,7 @@ import { cn } from "./cn";
 
 export type InputProps = ComponentProps<"input"> & {
   label: string;
-  /** Fixed text before the value, e.g. "dropit/". Shown in mono. */
+  /** Fixed text before the value, e.g. "ezdeck.vercel.app/". Shown in mono. */
   prefix?: ReactNode;
   hint?: ReactNode;
   error?: string;

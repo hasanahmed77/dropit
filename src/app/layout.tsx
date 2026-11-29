@@ -6,7 +6,7 @@ const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"] });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "dropit",
+  title: "ezdeck",
   description: "Your files at a link you can actually remember. No login on the teacher's PC.",
 };
 

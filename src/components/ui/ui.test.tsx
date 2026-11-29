@@ -18,9 +18,16 @@ describe("Button", () => {
 
 describe("Input", () => {
   it("links the label and shows the prefix", () => {
-    render(<Input label="Username" name="username" prefix="dropit/" defaultValue="mustakim" />);
+    render(
+      <Input
+        label="Username"
+        name="username"
+        prefix="ezdeck.vercel.app/"
+        defaultValue="mustakim"
+      />,
+    );
     expect(screen.getByLabelText("USERNAME")).toHaveValue("mustakim");
-    expect(screen.getByText("dropit/")).toBeInTheDocument();
+    expect(screen.getByText("ezdeck.vercel.app/")).toBeInTheDocument();
   });
 
   it("announces errors to assistive tech", () => {
@@ -34,9 +41,14 @@ describe("Input", () => {
 describe("MonoUrl", () => {
   it("renders the full path people will type", () => {
     const { container } = render(
-      <MonoUrl username="mustakim" folder="cse327" highlight="folder" />,
+      <MonoUrl host="ezdeck.vercel.app" username="mustakim" folder="cse327" highlight="folder" />,
     );
-    expect(container).toHaveTextContent("dropit/mustakim/cse327");
+    expect(container).toHaveTextContent("ezdeck.vercel.app/mustakim/cse327");
+  });
+
+  it("defaults to the deployed site's host", () => {
+    const { container } = render(<MonoUrl username="you" />);
+    expect(container).toHaveTextContent(/^[a-z0-9.:-]+\/you$/);
   });
 });
 

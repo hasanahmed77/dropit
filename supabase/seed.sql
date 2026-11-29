@@ -4,7 +4,7 @@
 do $$
 declare
   uid uuid := '00000000-0000-4000-8000-000000000001';
-  mail text := 'test@dropit.local';
+  mail text := 'test@ezdeck.local';
 begin
   insert into auth.users (
     instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -12,7 +12,7 @@ begin
     confirmation_token, email_change, email_change_token_new, recovery_token
   ) values (
     '00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', mail,
-    extensions.crypt('dropit-local-test', extensions.gen_salt('bf')), now(),
+    extensions.crypt('ezdeck-local-test', extensions.gen_salt('bf')), now(),
     '{"provider":"email","providers":["email"]}', '{}', now(), now(),
     '', '', '', ''
   ) on conflict (id) do nothing;

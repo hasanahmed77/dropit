@@ -1,7 +1,7 @@
-# dropit — engineering plan, backlog and sprints
+# ezdeck — engineering plan, backlog and sprints
 
-> Working name: **dropit** (placeholder). Repo-style file sharing for students:
-> `dropit/<username>/<folder>` opens your files on any computer, no login.
+> **ezdeck** (formerly dropit). Repo-style file sharing for students:
+> `ezdeck.vercel.app/<username>/<folder>` opens your files on any computer, no login.
 
 ---
 

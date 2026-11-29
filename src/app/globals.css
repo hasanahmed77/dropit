@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * dropit design tokens — the "shipping label" look from the design canvas.
+ * ezdeck design tokens — the "shipping label" look from the design canvas.
  * Paper ground, ink lines, one orange accent, square corners, mono for URLs.
  */
 @theme {
