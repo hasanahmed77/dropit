@@ -14,7 +14,8 @@ test("test account signs in, lands on the dashboard, and signs out", async ({ pa
   await page.getByRole("button", { name: "Sign in with test account" }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your folders" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "@tester" })).toBeVisible(); // seeded username
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
