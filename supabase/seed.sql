@@ -23,4 +23,7 @@ begin
     uid, uid, uid::text, jsonb_build_object('sub', uid::text, 'email', mail, 'email_verified', true),
     'email', now(), now(), now()
   ) on conflict do nothing;
+
+  -- A claimed username, so this account goes straight to the dashboard.
+  insert into public.profiles (id, username) values (uid, 'tester') on conflict (id) do nothing;
 end $$;
