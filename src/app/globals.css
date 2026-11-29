@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+/*
+ * ezdeck design tokens — the "shipping label" look from the design canvas.
+ * Paper ground, ink lines, one orange accent, square corners, mono for URLs.
+ */
+@theme {
+  --color-paper: #f3f1ec;
+  --color-card: #ffffff;
+  --color-ink: #121212;
+  --color-muted: #5c5a55;
+  --color-faint: #8a877f;
+  --color-line: #c9c5bb;
+  --color-track: #ddd9cf;
+  --color-accent: #ff4f00;
+  --color-accent-text: #b23a00;
+  --color-ok: #1f6b3a;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-*: initial;
+  --radius-none: 0;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
