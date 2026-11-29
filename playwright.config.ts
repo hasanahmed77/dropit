@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Locally, tests read Supabase URLs and keys from .env.local; CI sets them in the workflow.
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  // No .env.local (CI): fine.
+}
+
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 export default defineConfig({

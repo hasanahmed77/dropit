@@ -33,7 +33,7 @@ jobs:
       - run: npm run build
 
   database:
-    name: Migrations and seed apply cleanly
+    name: Migrations, seed and RLS tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,8 @@ jobs:
       - run: supabase db start
       - run: supabase db reset --local
       - run: supabase db lint --local --fail-on error
+      - name: Row-level security tests (pgTAP)
+        run: supabase test db
 
   e2e:
     name: Playwright end-to-end tests
@@ -66,6 +68,7 @@ jobs:
       - name: Point the app at local Supabase
         run: |
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(supabase status -o env | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$(supabase status -o env | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
