@@ -13,7 +13,7 @@ Vitest + Testing Library · Playwright · GitHub Actions · Vercel
 
 ## Getting started
 
-Requires Node 20+ and Docker Desktop (for local Supabase).
+Requires Node 22+ and Docker Desktop (for local Supabase).
 
 ```bash
 npm install
