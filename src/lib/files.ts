@@ -6,6 +6,8 @@
 export const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50 MB, the Supabase free-tier per-file cap
 export const QUOTA_BYTES = 500 * 1024 * 1024; // 500 MB per user across all folders
 export const MAX_FILES_PER_FOLDER = 20;
+/** Rate limit on starting uploads, per user (P-04). */
+export const UPLOADS_PER_HOUR = 60;
 /** Supabase resumable uploads require exactly 6 MB chunks. */
 export const UPLOAD_CHUNK_BYTES = 6 * 1024 * 1024;
 

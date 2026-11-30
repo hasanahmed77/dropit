@@ -69,6 +69,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"pin_attempts": {
+                  Row: {
+                    "created_at": string,"folder_id": string,"id": number,"ip_hash": string,"success": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"folder_id": string,"id"?: never,"ip_hash": string,"success": boolean
+                  }
+                  Update: {
+                    "created_at"?: string,"folder_id"?: string,"id"?: never,"ip_hash"?: string,"success"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pin_attempts_folder_id_fkey"
+      columns: ["folder_id"]
+isOneToOne: false
+      referencedRelation: "folders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"id": string,"username": string
@@ -94,6 +114,9 @@ isOneToOne: false
                            },
 "reorder_files":
 { Args: { "p_file_ids": (string)[],"p_folder_id": string }; Returns: undefined
+                           },
+"try_folder_pin":
+{ Args: { "p_candidate": string,"p_folder_id": string,"p_ip_hash": string }; Returns: string
                            },
 "username_available":
 { Args: { "name": string }; Returns: boolean

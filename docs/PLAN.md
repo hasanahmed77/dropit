@@ -19,7 +19,7 @@ All of them are fixed in the backlog below.
 | 1 | Uploading through Next.js API routes | Vercel serverless functions reject request bodies over ~4.5 MB. A pptx with video is 20–200 MB. | Browser uploads **directly to Supabase Storage** using signed upload URLs. Large files use resumable (TUS) uploads. The server never touches the file bytes. |
 | 2 | Public storage bucket | A PIN means nothing if the file URL is public. | **Private bucket.** The server checks folder, expiry and PIN, then issues a **short-lived signed URL** (about 5 min). |
 | 3 | Previewing PPTX in the browser | Browsers can't render PPTX. Office Online viewer needs a public URL, which conflicts with gap 2. LibreOffice can't run on Vercel. | A separate **background worker** (Docker, LibreOffice headless) converts PPTX/DOCX to PDF after upload. The viewer shows the PDF. The original stays downloadable. |
-| 4 | 4-digit PIN | 10,000 combinations can be guessed in seconds without limits. Hashing alone doesn't help much either: a 10k space can be brute-forced offline if the DB leaks. | **Rate limiting is the real control** (Upstash Redis): 5 tries per minute per IP+folder, a hard lock per folder after 50 per hour. Store the PIN as an HMAC with a server-side pepper, so a DB leak alone isn't enough. |
+| 4 | 4-digit PIN | 10,000 combinations can be guessed in seconds without limits. Hashing alone doesn't help much either: a 10k space can be brute-forced offline if the DB leaks. | **Rate limiting is the real control** (in Postgres, atomic with the PIN check; see ADR 0003): 5 tries per minute per IP+folder, a hard lock per folder after 50 per hour. Store the PIN as an HMAC with a server-side pepper, so a DB leak alone isn't enough. |
 
 ### Smaller issues
 
@@ -43,7 +43,6 @@ flowchart LR
   N[Next.js on Vercel<br/>App Router, server actions] -->|SQL + RLS| DB[(Supabase Postgres)]
   N -->|signed URLs| ST[(Supabase Storage<br/>private bucket)]
   P -->|direct / resumable upload| ST
-  N -->|rate limits| R[(Upstash Redis)]
   DB -->|pgmq queue| W[Worker on Fly.io<br/>LibreOffice + ClamAV]
   W --> ST
   W --> DB
@@ -90,7 +89,7 @@ You were right that **Celery is overkill**, but background jobs really are neede
 | Add | Justified because | Verdict |
 |-----|-------------------|---------|
 | **Supabase Queues (pgmq) + a worker service** | Conversion and malware scanning are slow and can't run on Vercel. This is the Celery/Redis pattern, but the queue lives in the Postgres you already have. | **Yes**, the strongest engineering story in the project |
-| **Upstash Redis** | Rate limiting for PIN guesses, uploads and the viewer, from serverless functions | **Yes** |
+| ~~Upstash Redis~~ | Planned for rate limiting; replaced by Postgres in Sprint 4 (ADR 0003): atomic with the PIN check, one fewer vendor | **Replaced** |
 | **pg_cron** | Nightly expiry cleanup of rows and storage objects | **Yes** |
 | **Resumable uploads (TUS)** | Large files over bad campus Wi-Fi | **Yes** |
 | **Supabase Realtime** | Live "converting… / ready" status in the folder screen | **Yes**, small and visible |
@@ -178,7 +177,7 @@ Points in brackets. **Total: 146 points.**
 - **P-01** [3] Keep-for setting (7 days / 30 days / semester). Expired folders are hidden immediately.
 - **P-02** [3] Set and remove a 4-digit PIN (HMAC with server pepper)
 - **P-03** [5] PIN gate: auto-submit on the 4th digit. A signed httpOnly cookie grants access to that folder only.
-- **P-04** [3] Upstash rate limits: PIN tries per IP+folder, uploads per user, viewer per IP
+- **P-04** [3] Rate limits: PIN tries per IP+folder and per folder, uploads per user. *(Built in Postgres instead of Upstash; see ADR 0003.)*
 
 ### E6 Background jobs (30)
 - **J-01** [5] Enqueue a job when an upload completes (pgmq). Status column drives the UI.
