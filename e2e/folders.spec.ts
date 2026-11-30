@@ -15,6 +15,19 @@ test.describe("onboarding", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
+  test("a new user goes straight from sign-in to onboarding, never via the dashboard", async ({
+    page,
+  }) => {
+    const user = await createUser();
+    const visited: string[] = [];
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+    });
+    await signIn(page, user.email, user.password);
+    await expect(page).toHaveURL(/\/onboarding/);
+    expect(visited).not.toContain("/dashboard");
+  });
+
   test("taken and reserved names are explained before submitting", async ({ page }) => {
     const user = await createUser();
     await signIn(page, user.email, user.password);
