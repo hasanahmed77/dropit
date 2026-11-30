@@ -3,6 +3,7 @@ export { Button, buttonStyles, type ButtonProps } from "./button";
 export { CopyLink } from "./copy-link";
 export { Input, type InputProps } from "./input";
 export { MonoUrl, type MonoUrlProps } from "./mono-url";
+export { PinInput } from "./pin-input";
 export { Row, type RowProps } from "./row";
 export { Skeleton, SkeletonRows } from "./skeleton";
 export { Segmented, type SegmentedOption, type SegmentedProps } from "./segmented";

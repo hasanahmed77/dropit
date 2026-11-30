@@ -54,7 +54,7 @@ async function Folders() {
     requireProfile(),
     supabase
       .from("folders")
-      .select("id, slug, expires_at, files(count)")
+      .select("id, slug, expires_at, pin_hmac, files(count)")
       .eq("owner_id", userId)
       .eq("files.status", "ready")
       .order("created_at", { ascending: false }),
@@ -87,9 +87,16 @@ async function Folders() {
               <Row
                 key={f.id}
                 title={
-                  <Link href={`/dashboard/${f.slug}`} className="hover:underline">
-                    /{f.slug}
-                  </Link>
+                  <span className="flex items-center gap-2">
+                    <Link href={`/dashboard/${f.slug}`} className="hover:underline">
+                      /{f.slug}
+                    </Link>
+                    {f.pin_hmac ? (
+                      <span className="border border-ink px-1 font-mono text-[10px] font-bold">
+                        PIN
+                      </span>
+                    ) : null}
+                  </span>
                 }
                 meta={
                   <span

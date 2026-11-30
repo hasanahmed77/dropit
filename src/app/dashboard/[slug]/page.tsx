@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { CopyLink, Skeleton, SkeletonRows } from "@/components/ui";
 import { requireProfile, requireUser } from "@/lib/auth/session";
 import { env } from "@/lib/env";
-import { expiresSoon, timeLeft } from "@/lib/expiry";
+import { closestKeepFor, expiresSoon, timeLeft } from "@/lib/expiry";
 import { folderUrl, SITE_HOST } from "@/lib/site";
 import { DashboardShell } from "../shell";
 import { DeleteFolderButton } from "./file-actions";
 import { FileList } from "./file-list";
+import { FolderSettings } from "./folder-settings";
 import { Uploader } from "./uploader";
 
 export default function FolderPage({ params }: PageProps<"/dashboard/[slug]">) {
@@ -34,7 +35,7 @@ async function Folder({ params }: { params: PageProps<"/dashboard/[slug]">["para
     requireProfile(next),
     supabase
       .from("folders")
-      .select("id, slug, expires_at")
+      .select("id, slug, expires_at, pin_hmac")
       .eq("owner_id", userId)
       .eq("slug", slug)
       .maybeSingle(),
@@ -66,7 +67,7 @@ async function Folder({ params }: { params: PageProps<"/dashboard/[slug]">["para
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t-[1.5px] border-ink px-4 py-3 lg:px-6">
           <span className={soon ? "text-sm font-medium text-accent-text" : "text-sm text-muted"}>
-            {timeLeft(folder.expires_at)} · no PIN
+            {timeLeft(folder.expires_at)} · {folder.pin_hmac ? "PIN on" : "no PIN"}
           </span>
           <CopyLink url={url} withLabel variant="primary" />
         </div>
@@ -87,6 +88,12 @@ async function Folder({ params }: { params: PageProps<"/dashboard/[slug]">["para
       ) : (
         <FileList folderId={folder.id} slug={folder.slug} files={files} />
       )}
+
+      <FolderSettings
+        folderId={folder.id}
+        keepFor={closestKeepFor(folder.expires_at)}
+        hasPin={Boolean(folder.pin_hmac)}
+      />
 
       <div className="mt-12">
         <DeleteFolderButton folderId={folder.id} slug={folder.slug} fileCount={files.length} />
