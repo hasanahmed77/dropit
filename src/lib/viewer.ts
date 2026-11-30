@@ -1,13 +1,25 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { fileTypeOf } from "@/lib/files";
+import {
+  accessCookieName,
+  ACCESS_TTL_MS,
+  hashIp,
+  hashPin,
+  isValidPin,
+  pinSecret,
+  signAccess,
+  verifyAccess,
+} from "@/lib/pin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { folderSlugSchema, usernameSchema } from "@/lib/validation";
 
 /**
  * The public viewer's data access. Anonymous visitors have no RLS access, so this uses the
  * service-role client and does the access checks itself: the folder must exist, not be expired,
- * and not be PIN-locked. Only then are files listed or signed.
+ * and, if it has a PIN, the visitor must hold a valid access cookie for it. Only then are files
+ * listed or signed.
  */
 
 /** How long a signed file link works. Long enough to load a big PDF; short enough to not leak. */
@@ -24,7 +36,14 @@ export type PublicFile = {
 };
 
 export type PublicFolder =
-  | { state: "ok"; username: string; slug: string; expiresAt: string; files: PublicFile[] }
+  | {
+      state: "ok";
+      username: string;
+      slug: string;
+      expiresAt: string;
+      pinProtected: boolean;
+      files: PublicFile[];
+    }
   | { state: "expired"; username: string; slug: string }
   | { state: "locked"; username: string; slug: string }
   | { state: "missing" };
@@ -80,7 +99,12 @@ export async function getPublicFolder(
   if (!row) return { state: "missing" };
   const base = { username: row.profiles.username, slug: row.slug };
   if (new Date(row.expires_at) <= now) return { state: "expired", ...base };
-  if (row.pin_hmac) return { state: "locked", ...base };
+  if (row.pin_hmac) {
+    const token = (await cookies()).get(accessCookieName(row.id))?.value;
+    if (!verifyAccess(pinSecret(), token, row.id, row.pin_hmac, now.getTime())) {
+      return { state: "locked", ...base };
+    }
+  }
 
   const files = row.files
     .filter((f) => f.status === "ready")
@@ -92,7 +116,13 @@ export async function getPublicFolder(
       kind: kindOf(f.mime),
       sizeBytes: Number(f.size_bytes),
     }));
-  return { state: "ok", ...base, expiresAt: row.expires_at, files };
+  return {
+    state: "ok",
+    ...base,
+    expiresAt: row.expires_at,
+    pinProtected: Boolean(row.pin_hmac),
+    files,
+  };
 }
 
 /**
@@ -119,4 +149,52 @@ export async function signPublicFile(
       download ? { download: file.name } : undefined,
     );
   return error || !data ? null : data.signedUrl;
+}
+
+export type UnlockResult =
+  | { status: "ok"; cookie: { name: string; value: string; path: string; maxAge: number } }
+  | { status: "wrong" | "limited" | "missing" | "invalid" };
+
+/**
+ * P-03/P-04: check a PIN for a shared folder. Rate limiting and the check happen together in the
+ * database (try_folder_pin). On success, returns an access cookie scoped to this folder's path.
+ */
+export async function unlockPublicFolder(
+  username: string,
+  slug: string,
+  pin: string,
+  ip: string,
+): Promise<UnlockResult> {
+  if (!isValidPin(pin)) return { status: "invalid" };
+  const row = await loadFolder(username, slug);
+  if (!row || new Date(row.expires_at) <= new Date()) return { status: "missing" };
+  if (!row.pin_hmac) return { status: "ok", cookie: emptyCookie(row) };
+
+  const secret = pinSecret();
+  const { data, error } = await createAdminClient().rpc("try_folder_pin", {
+    p_folder_id: row.id,
+    p_ip_hash: hashIp(secret, ip),
+    p_candidate: hashPin(secret, row.id, pin),
+  });
+  if (error) throw error;
+  if (data !== "ok") return { status: data === "limited" ? "limited" : "wrong" };
+
+  return {
+    status: "ok",
+    cookie: {
+      name: accessCookieName(row.id),
+      value: signAccess(secret, row.id, row.pin_hmac, Date.now() + ACCESS_TTL_MS),
+      path: `/${row.profiles.username}/${row.slug}`,
+      maxAge: ACCESS_TTL_MS / 1000,
+    },
+  };
+}
+
+function emptyCookie(row: Row) {
+  return {
+    name: accessCookieName(row.id),
+    value: "",
+    path: `/${row.profiles.username}/${row.slug}`,
+    maxAge: 0,
+  };
 }
