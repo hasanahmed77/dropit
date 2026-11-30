@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { buttonStyles, CopyLink, MonoUrl, Row } from "@/components/ui";
-import { requireProfile } from "@/lib/auth/session";
+import { buttonStyles, CopyLink, MonoUrl, Row, Skeleton, SkeletonRows } from "@/components/ui";
+import { requireProfile, requireUser } from "@/lib/auth/session";
 import { expiresSoon, timeLeft } from "@/lib/expiry";
 import { folderUrl } from "@/lib/site";
 import { DashboardShell } from "./shell";
@@ -31,7 +31,16 @@ export default function DashboardPage() {
           New folder
         </Link>
       </div>
-      <Suspense fallback={<p className="mt-8 font-mono text-sm text-muted">Loading…</p>}>
+      <Suspense
+        fallback={
+          <>
+            <Skeleton className="mt-4 h-4 w-80 max-w-full" />
+            <div className="mt-10">
+              <SkeletonRows />
+            </div>
+          </>
+        }
+      >
         <Folders />
       </Suspense>
     </DashboardShell>
@@ -39,12 +48,17 @@ export default function DashboardPage() {
 }
 
 async function Folders() {
-  const { supabase, profile } = await requireProfile();
-  const { data: folders, error } = await supabase
-    .from("folders")
-    .select("id, slug, expires_at, files(count)")
-    .eq("files.status", "ready")
-    .order("created_at", { ascending: false });
+  const { supabase, userId } = await requireUser();
+  // Profile and folders in parallel: one round trip to the database instead of two.
+  const [{ profile }, { data: folders, error }] = await Promise.all([
+    requireProfile(),
+    supabase
+      .from("folders")
+      .select("id, slug, expires_at, files(count)")
+      .eq("owner_id", userId)
+      .eq("files.status", "ready")
+      .order("created_at", { ascending: false }),
+  ]);
   if (error) throw error;
 
   const now = new Date();
