@@ -42,7 +42,8 @@ async function Folders() {
   const { supabase, profile } = await requireProfile();
   const { data: folders, error } = await supabase
     .from("folders")
-    .select("id, slug, expires_at")
+    .select("id, slug, expires_at, files(count)")
+    .eq("files.status", "ready")
     .order("created_at", { ascending: false });
   if (error) throw error;
 
@@ -82,7 +83,7 @@ async function Folders() {
                       expiresSoon(f.expires_at, now) ? "font-medium text-accent-text" : undefined
                     }
                   >
-                    No files yet · {timeLeft(f.expires_at, now)}
+                    {fileCountLabel(f.files)} · {timeLeft(f.expires_at, now)}
                   </span>
                 }
                 actions={
@@ -98,4 +99,9 @@ async function Folders() {
       )}
     </>
   );
+}
+
+function fileCountLabel(files: { count: number }[]) {
+  const n = files[0]?.count ?? 0;
+  return n === 0 ? "No files yet" : n === 1 ? "1 file" : `${n} files`;
 }
