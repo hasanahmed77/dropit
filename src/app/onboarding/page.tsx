@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/ui";
+import { AppHeader, Skeleton } from "@/components/ui";
 import { safeNext } from "@/lib/auth/safe-next";
 import { requireUser } from "@/lib/auth/session";
 import { SITE_HOST } from "@/lib/site";
@@ -20,7 +20,7 @@ export default function OnboardingPage({ searchParams }: PageProps<"/onboarding"
           It goes in every link you share, so keep it short.
         </p>
         <div className="mt-10 flex flex-1 flex-col">
-          <Suspense fallback={<p className="font-mono text-sm text-muted">Loading…</p>}>
+          <Suspense fallback={<Skeleton className="h-[88px] w-full" />}>
             <Claim searchParams={searchParams} />
           </Suspense>
         </div>

@@ -52,6 +52,42 @@ test("upload files, see them in order, remove one", async ({ page }) => {
   await expect(files(page)).not.toContainText("Slides.pdf");
 });
 
+test("owners can open and download their files", async ({ page, request }) => {
+  await newUserWithProfile(page);
+  await newFolder(page, "mine");
+  await page.getByLabel("Choose files to upload").setInputFiles(pdf("Slides.pdf", 20 * 1024));
+  await expect(files(page).getByRole("listitem")).toHaveCount(1, { timeout: 30_000 });
+
+  // Open: the name links to an owner-only route that redirects to a short-lived signed URL,
+  // which serves the file's bytes. (Checked via requests: headless Chrome won't report the URL
+  // of a popup that renders a PDF.)
+  const link = files(page).getByRole("link", { name: "Slides.pdf", exact: true });
+  await expect(link).toHaveAttribute("target", "_blank");
+  const owned = await page.request.get((await link.getAttribute("href"))!, { maxRedirects: 0 });
+  expect(owned.status()).toBe(307);
+  const signed = owned.headers().location!;
+  expect(signed).toMatch(/\/storage\/v1\/object\/sign\/files\/.+token=/);
+  const body = await page.request.get(signed);
+  expect(body.status()).toBe(200);
+  expect(body.headers()["content-type"]).toContain("application/pdf");
+  expect((await body.body()).byteLength).toBe(20 * 1024);
+
+  // Download: saved under its original name.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("link", { name: "Download Slides.pdf" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Slides.pdf");
+
+  // Signed-out visitors can't use the owner link.
+  const href = await files(page)
+    .getByRole("link", { name: "Slides.pdf", exact: true })
+    .getAttribute("href");
+  const anonymous = await request.get(href!, { maxRedirects: 0 });
+  expect(anonymous.status()).toBe(307);
+  expect(anonymous.headers().location).toMatch(/\/\?next=/);
+});
+
 test("a 7 MB file uploads in several resumable chunks", async ({ page }) => {
   await newUserWithProfile(page);
   await newFolder(page, "big");

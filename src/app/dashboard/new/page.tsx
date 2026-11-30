@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Skeleton } from "@/components/ui";
 import { requireProfile } from "@/lib/auth/session";
 import { SITE_HOST } from "@/lib/site";
 import { DashboardShell } from "../shell";
@@ -18,7 +19,7 @@ export default function NewFolderPage() {
         The name is the link. You&apos;ll add files on the next screen.
       </p>
       <div className="mt-10">
-        <Suspense fallback={<p className="font-mono text-sm text-muted">Loading…</p>}>
+        <Suspense fallback={<Skeleton className="h-[88px] w-full" />}>
           <Form />
         </Suspense>
       </div>

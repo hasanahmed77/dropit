@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { afterSignIn } from "@/lib/auth/post-sign-in";
 import { safeNext } from "@/lib/auth/safe-next";
 import { env, testLoginEnabled } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
@@ -31,12 +32,12 @@ export async function signInWithTestAccount(formData: FormData) {
   if (!testLoginEnabled()) redirect("/?error=disabled");
   const next = safeNext(formData.get("next")?.toString());
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
   });
-  if (error) redirect("/?error=credentials");
-  redirect(next);
+  if (error || !data.user) redirect("/?error=credentials");
+  redirect(await afterSignIn(supabase, data.user.id, next));
 }
 
 export async function signOut() {
