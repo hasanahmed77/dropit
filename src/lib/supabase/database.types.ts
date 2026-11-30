@@ -92,6 +92,9 @@ isOneToOne: false
             "is_reserved_username":
 { Args: { "name": string }; Returns: boolean
                            },
+"reorder_files":
+{ Args: { "p_file_ids": (string)[],"p_folder_id": string }; Returns: undefined
+                           },
 "username_available":
 { Args: { "name": string }; Returns: boolean
                            }

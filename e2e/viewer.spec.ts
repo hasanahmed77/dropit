@@ -1,0 +1,143 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { makePdf } from "./fixtures";
+import { newUserWithProfile } from "./helpers";
+
+function admin() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false },
+  });
+}
+
+/** Owner: create a folder with a 2-page PDF and a Word document (in that order). */
+async function folderWithFiles(page: Page, slug: string) {
+  const owner = await newUserWithProfile(page);
+  await page.goto("/dashboard/new");
+  await page.getByLabel("FOLDER NAME").fill(slug);
+  await page.getByRole("button", { name: "Create folder" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${slug}$`));
+  await page.getByLabel("Choose files to upload").setInputFiles([
+    { name: "Deck.pdf", mimeType: "application/pdf", buffer: makePdf(2) },
+    {
+      name: "Notes.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: Buffer.from("not really a docx, but the right extension"),
+    },
+  ]);
+  await expect(page.getByRole("list", { name: "Files" }).getByRole("listitem")).toHaveCount(2, {
+    timeout: 30_000,
+  });
+  return owner;
+}
+
+/** A fresh browser with no cookies: the teacher's PC. */
+async function visitor(browser: Browser) {
+  const context = await browser.newContext();
+  return context.newPage();
+}
+
+test("anyone can open a folder link and present a PDF with the keyboard", async ({
+  page,
+  browser,
+}) => {
+  const { username } = await folderWithFiles(page, "cse327");
+  const pc = await visitor(browser);
+
+  await pc.goto(`/${username}/cse327`);
+  await expect(pc.getByRole("heading", { level: 1, name: "cse327" })).toBeVisible();
+  const rows = pc.getByRole("list", { name: "Files" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Deck.pdf");
+  await expect(rows.nth(0).getByRole("link", { name: "Present" })).toBeVisible();
+  await expect(rows.nth(1)).toContainText("Notes.docx");
+  await expect(rows.nth(1).getByRole("link", { name: "Download Notes.docx" })).toBeVisible();
+  await expect(rows.nth(1).getByRole("link", { name: "Present" })).toHaveCount(0);
+  await expect(pc.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+
+  // 1 opens the first file; arrows move through the PDF's pages, then on to the next file.
+  await pc.keyboard.press("1");
+  await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/1$`));
+  await expect(pc.getByRole("img", { name: "Page 1 of 2" })).toBeVisible({ timeout: 20_000 });
+  await pc.keyboard.press("ArrowRight");
+  await expect(pc.getByRole("img", { name: "Page 2 of 2" })).toBeVisible();
+  await pc.keyboard.press("ArrowRight");
+  await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
+  await expect(pc.getByText("can't be shown in the browser yet")).toBeVisible();
+
+  await pc.keyboard.press("Escape");
+  await expect(pc).toHaveURL(new RegExp(`/${username}/cse327$`));
+  await pc.context().close();
+});
+
+test("anyone can download a file; the link is signed and short-lived", async ({
+  page,
+  browser,
+}) => {
+  const { username } = await folderWithFiles(page, "share");
+  const pc = await visitor(browser);
+  await pc.goto(`/${username}/share`);
+
+  const [download] = await Promise.all([
+    pc.waitForEvent("download"),
+    pc.getByRole("link", { name: "Download Notes.docx" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Notes.docx");
+
+  const href = await pc.getByRole("link", { name: "Download Deck.pdf" }).getAttribute("href");
+  const res = await pc.request.get(href!, { maxRedirects: 0 });
+  expect(res.status()).toBe(307);
+  expect(res.headers().location).toMatch(/\/storage\/v1\/object\/sign\/files\/.+token=/);
+  await pc.context().close();
+});
+
+test("missing and expired folders show the right page, and their files stay private", async ({
+  page,
+  browser,
+}) => {
+  const { username } = await folderWithFiles(page, "old-notes");
+  const pc = await visitor(browser);
+
+  await pc.goto(`/${username}/does-not-exist`);
+  await expect(pc.getByRole("heading", { name: "Nothing at this link." })).toBeVisible();
+
+  await pc.goto(`/${username}/old-notes`);
+  const fileHref = await pc.getByRole("link", { name: "Download Deck.pdf" }).getAttribute("href");
+
+  // Expire the folder (as if 30 days passed).
+  const db = admin();
+  const { data: profile } = await db
+    .from("profiles")
+    .select("id")
+    .eq("username", username)
+    .single();
+  await db
+    .from("folders")
+    .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+    .eq("owner_id", profile!.id)
+    .eq("slug", "old-notes");
+
+  await pc.goto(`/${username}/old-notes`);
+  await expect(pc.getByRole("heading", { name: "This link has expired." })).toBeVisible();
+  await expect(pc.getByRole("list", { name: "Files" })).toHaveCount(0);
+  expect((await pc.request.get(fileHref!, { maxRedirects: 0 })).status()).toBe(404);
+  await pc.goto(`/${username}/old-notes/1`);
+  await expect(pc.getByRole("heading", { name: "This link has expired." })).toBeVisible();
+  await pc.context().close();
+});
+
+test("the owner's order is the order everyone sees", async ({ page, browser }) => {
+  const { username } = await folderWithFiles(page, "ordered");
+  await page.getByRole("button", { name: "Move Notes.docx up" }).click();
+  const ownerRows = page.getByRole("list", { name: "Files" }).getByRole("listitem");
+  await expect(ownerRows.nth(0)).toContainText("Notes.docx");
+
+  const pc = await visitor(browser);
+  await expect(async () => {
+    await pc.goto(`/${username}/ordered`);
+    const rows = pc.getByRole("list", { name: "Files" }).getByRole("listitem");
+    await expect(rows.nth(0)).toContainText("Notes.docx", { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await pc.keyboard.press("1");
+  await expect(pc.getByText("Notes.docx").first()).toBeVisible();
+  await pc.context().close();
+});
