@@ -5,10 +5,10 @@ import { CopyLink, Skeleton, SkeletonRows } from "@/components/ui";
 import { requireProfile, requireUser } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { expiresSoon, timeLeft } from "@/lib/expiry";
-import { fileTypeOf, formatBytes } from "@/lib/files";
 import { folderUrl, SITE_HOST } from "@/lib/site";
 import { DashboardShell } from "../shell";
-import { DeleteFolderButton, RemoveFileButton } from "./file-actions";
+import { DeleteFolderButton } from "./file-actions";
+import { FileList } from "./file-list";
 import { Uploader } from "./uploader";
 
 export default function FolderPage({ params }: PageProps<"/dashboard/[slug]">) {
@@ -85,55 +85,7 @@ async function Folder({ params }: { params: PageProps<"/dashboard/[slug]">["para
           No files yet. Add your slides and they&apos;ll show up here in order.
         </p>
       ) : (
-        <ol aria-label="Files" className="mt-2.5 border-t-[1.5px] border-ink">
-          {files.map((f, i) => (
-            <li key={f.id} className="flex items-center gap-3 border-b border-line py-2">
-              <span className="w-5 font-mono text-[15px] font-bold text-accent-text">{i + 1}</span>
-              <span className="w-11 border border-ink py-0.5 text-center font-mono text-[10px] font-bold">
-                {fileTypeOf(f.name)?.label ?? "FILE"}
-              </span>
-              <span className="min-w-0 flex-1">
-                {f.status === "ready" ? (
-                  <a
-                    href={`/dashboard/${folder.slug}/files/${f.id}`}
-                    target="_blank"
-                    rel="noopener"
-                    className="block truncate text-[15px] hover:underline"
-                  >
-                    {f.name}
-                  </a>
-                ) : (
-                  <span className="block truncate text-[15px]">{f.name}</span>
-                )}
-                <span className="block text-xs text-muted">
-                  {f.status === "ready"
-                    ? formatBytes(Number(f.size_bytes))
-                    : "Upload didn't finish. Remove it and try again."}
-                </span>
-              </span>
-              {f.status === "ready" ? (
-                <a
-                  href={`/dashboard/${folder.slug}/files/${f.id}?download=1`}
-                  aria-label={`Download ${f.name}`}
-                  className="flex size-11 shrink-0 items-center justify-center text-muted hover:text-ink"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />
-                  </svg>
-                </a>
-              ) : null}
-              <RemoveFileButton fileId={f.id} name={f.name} />
-            </li>
-          ))}
-        </ol>
+        <FileList folderId={folder.id} slug={folder.slug} files={files} />
       )}
 
       <div className="mt-12">

@@ -137,3 +137,13 @@ async function discard(supabase: Supabase, fileId: string, path: string): Promis
   const { error } = await supabase.from("files").delete().eq("id", fileId);
   return !error;
 }
+
+/** U-05: save a new file order for a folder (positions 1..n in the order given). */
+export async function reorderFiles(folderId: string, fileIds: string[]): Promise<Result> {
+  const { supabase } = await requireProfile();
+  const { error } = await supabase.rpc("reorder_files", {
+    p_folder_id: folderId,
+    p_file_ids: fileIds,
+  });
+  return error ? { ok: false, error: "Couldn't save the new order. Try again." } : { ok: true };
+}
