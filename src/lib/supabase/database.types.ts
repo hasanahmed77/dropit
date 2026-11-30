@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "folders": {
+            "files": {
+                  Row: {
+                    "created_at": string,"folder_id": string,"id": string,"mime": string,"name": string,"owner_id": string,"position": number,"size_bytes": number,"status": Database["public"]['Enums']["file_status"],"storage_path": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"folder_id": string,"id"?: string,"mime": string,"name": string,"owner_id": string,"position"?: number,"size_bytes": number,"status"?: Database["public"]['Enums']["file_status"],"storage_path": string
+                  }
+                  Update: {
+                    "created_at"?: string,"folder_id"?: string,"id"?: string,"mime"?: string,"name"?: string,"owner_id"?: string,"position"?: number,"size_bytes"?: number,"status"?: Database["public"]['Enums']["file_status"],"storage_path"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "files_folder_id_fkey"
+      columns: ["folder_id"]
+isOneToOne: false
+      referencedRelation: "folders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "files_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"folders": {
                   Row: {
                     "created_at": string,"expires_at": string,"id": string,"owner_id": string,"pin_hmac": string | null,"slug": string
                   }
@@ -71,7 +97,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            [_ in never]: never
+            "file_status": "uploading"|"ready"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -191,7 +217,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            
+            "file_status": ["uploading", "ready"]
           }
         }
 } as const

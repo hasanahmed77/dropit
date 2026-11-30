@@ -1,0 +1,105 @@
+import { writeFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { newUserWithProfile } from "./helpers";
+
+const MB = 1024 * 1024;
+
+/** A file body of the given size with a real PDF header (content isn't checked, only size/type). */
+function pdf(name: string, size: number) {
+  const buffer = Buffer.alloc(size, 0x20);
+  buffer.write("%PDF-1.4\n");
+  return { name, mimeType: "application/pdf", buffer };
+}
+
+async function newFolder(page: Page, slug: string) {
+  await page.goto("/dashboard/new");
+  await page.getByLabel("FOLDER NAME").fill(slug);
+  await page.getByRole("button", { name: "Create folder" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/${slug}$`));
+}
+
+function files(page: Page) {
+  return page.getByRole("list", { name: "Files" });
+}
+
+function admin() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false },
+  });
+}
+
+test("upload files, see them in order, remove one", async ({ page }) => {
+  await newUserWithProfile(page);
+  await newFolder(page, "cse327");
+
+  const picker = page.getByLabel("Choose files to upload");
+  await picker.setInputFiles([pdf("Slides.pdf", 200 * 1024), pdf("Report.pdf", 50 * 1024)]);
+
+  // Both land in the list, numbered in upload order, with their real sizes.
+  await expect(files(page).getByRole("listitem")).toHaveCount(2, { timeout: 30_000 });
+  await expect(files(page).getByRole("listitem").nth(0)).toContainText("Slides.pdf");
+  await expect(files(page).getByRole("listitem").nth(0)).toContainText("200 KB");
+  await expect(files(page).getByRole("listitem").nth(1)).toContainText("Report.pdf");
+  await expect(page.getByRole("list", { name: "Uploads in progress" })).toHaveCount(0);
+
+  await page.goto("/dashboard");
+  await expect(page.getByText(/^2 files · /)).toBeVisible();
+
+  await page.goto("/dashboard/cse327");
+  await page.getByRole("button", { name: "Remove Slides.pdf" }).click();
+  await expect(files(page).getByRole("listitem")).toHaveCount(1);
+  await expect(files(page)).not.toContainText("Slides.pdf");
+});
+
+test("a 7 MB file uploads in several resumable chunks", async ({ page }) => {
+  await newUserWithProfile(page);
+  await newFolder(page, "big");
+  await page.getByLabel("Choose files to upload").setInputFiles(pdf("Lecture.pdf", 7 * MB));
+  await expect(files(page).getByRole("listitem")).toHaveCount(1, { timeout: 60_000 });
+  await expect(files(page)).toContainText("7 MB");
+});
+
+test("unsupported and oversized files are refused before uploading", async ({ page }, testInfo) => {
+  await newUserWithProfile(page);
+  await newFolder(page, "rules");
+  // Playwright can't pass buffers over 50 MB or mix paths and buffers, so these go through disk.
+  const huge = testInfo.outputPath("huge.pdf");
+  await writeFile(huge, Buffer.alloc(51 * MB, 0x20));
+  const exe = testInfo.outputPath("setup.exe");
+  await writeFile(exe, "MZ");
+  await page.getByLabel("Choose files to upload").setInputFiles([exe, huge]);
+  const alert = page.getByRole("alert").filter({ hasText: "isn't supported" });
+  await expect(alert).toContainText("setup.exe: this type isn't supported");
+  await expect(alert).toContainText("huge.pdf is 51 MB. The limit is 50 MB per file.");
+  await expect(page.getByText("No files yet.")).toBeVisible();
+});
+
+test("deleting a folder removes it and its stored files", async ({ page }) => {
+  const user = await newUserWithProfile(page);
+  await newFolder(page, "temp");
+  await page.getByLabel("Choose files to upload").setInputFiles(pdf("a.pdf", 10 * 1024));
+  await expect(files(page).getByRole("listitem")).toHaveCount(1, { timeout: 30_000 });
+
+  const db = admin();
+  const { data: profile } = await db
+    .from("profiles")
+    .select("id")
+    .eq("username", user.username)
+    .single();
+  const prefix = profile!.id;
+  const listAll = async () => {
+    const { data: folders } = await db.storage.from("files").list(prefix);
+    return folders ?? [];
+  };
+  expect(await listAll()).toHaveLength(1);
+
+  await page.getByRole("button", { name: "Delete this folder" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Delete temp and its 1 file?");
+  await page.getByRole("button", { name: "Delete temp" }).click();
+
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText("Start your first folder")).toBeVisible();
+  // The bytes are gone from Storage too, not just the rows.
+  await expect.poll(async () => (await listAll()).length).toBe(0);
+});
