@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -8,7 +9,14 @@ import { formatBytes } from "@/lib/files";
 import { SITE_HOST } from "@/lib/site";
 import { getPublicFolder } from "@/lib/viewer";
 import { KeyboardNav } from "./keyboard-nav";
+import { ReportLink } from "./report-link";
 import { Unavailable } from "./unavailable";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[username]/[slug]">): Promise<Metadata> {
+  return { title: (await params).slug };
+}
 
 /** The public folder page: what the class sees on the teacher's PC. No login, big targets. */
 export default function PublicFolderPage({ params }: PageProps<"/[username]/[slug]">) {
@@ -165,9 +173,12 @@ async function Folder({ params }: { params: PageProps<"/[username]/[slug]">["par
       )}
 
       <div className="flex-1" />
-      <p className="mt-16 text-sm text-muted">
-        This link: {timeLeft(folder.expiresAt)}. Nothing is saved on this computer.
-      </p>
+      <div className="mt-16 flex flex-wrap items-start justify-between gap-4">
+        <p className="text-sm text-muted">
+          This link: {timeLeft(folder.expiresAt)}. Nothing is saved on this computer.
+        </p>
+        <ReportLink username={folder.username} slug={folder.slug} />
+      </div>
     </>
   );
 }

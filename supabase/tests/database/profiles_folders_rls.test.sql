@@ -65,7 +65,8 @@ select throws_ok(
   '42501', null, 'Alice cannot create a profile for someone else'
 );
 
-update public.folders set slug = 'hacked' where slug = 'bob-secret';
+-- Expiry is a column owners may change on their own folders; RLS must still hide Bob's.
+update public.folders set expires_at = now() + interval '1 day' where slug = 'bob-secret';
 delete from public.folders where slug = 'bob-secret';
 select is(public.username_available('bob'), false, 'Taken names are not available');
 select is(public.username_available('carol'), true, 'Free names are available');

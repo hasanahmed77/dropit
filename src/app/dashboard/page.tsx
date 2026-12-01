@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { buttonStyles, CopyLink, MonoUrl, Row, Skeleton, SkeletonRows } from "@/components/ui";
@@ -5,6 +6,8 @@ import { requireProfile, requireUser } from "@/lib/auth/session";
 import { expiresSoon, timeLeft } from "@/lib/expiry";
 import { folderUrl } from "@/lib/site";
 import { DashboardShell } from "./shell";
+
+export const metadata: Metadata = { title: "Your folders" };
 
 export default function DashboardPage() {
   return (
@@ -54,7 +57,7 @@ async function Folders() {
     requireProfile(),
     supabase
       .from("folders")
-      .select("id, slug, expires_at, pin_hmac, files(count)")
+      .select("id, slug, expires_at, pin_hmac, disabled_at, files(count)")
       .eq("owner_id", userId)
       .eq("files.status", "ready")
       .order("created_at", { ascending: false }),
@@ -91,6 +94,11 @@ async function Folders() {
                     <Link href={`/dashboard/${f.slug}`} className="hover:underline">
                       /{f.slug}
                     </Link>
+                    {f.disabled_at ? (
+                      <span className="border border-accent-text px-1 font-mono text-[10px] font-bold text-accent-text">
+                        REMOVED
+                      </span>
+                    ) : null}
                     {f.pin_hmac ? (
                       <span className="border border-ink px-1 font-mono text-[10px] font-bold">
                         PIN

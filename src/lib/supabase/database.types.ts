@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"folders": {
                   Row: {
-                    "created_at": string,"expires_at": string,"id": string,"owner_id": string,"pin_hmac": string | null,"slug": string
+                    "created_at": string,"disabled_at": string | null,"disabled_reason": string | null,"expires_at": string,"id": string,"owner_id": string,"pin_hmac": string | null,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"expires_at"?: string,"id"?: string,"owner_id": string,"pin_hmac"?: string | null,"slug": string
+                    "created_at"?: string,"disabled_at"?: string | null,"disabled_reason"?: string | null,"expires_at"?: string,"id"?: string,"owner_id": string,"pin_hmac"?: string | null,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"expires_at"?: string,"id"?: string,"owner_id"?: string,"pin_hmac"?: string | null,"slug"?: string
+                    "created_at"?: string,"disabled_at"?: string | null,"disabled_reason"?: string | null,"expires_at"?: string,"id"?: string,"owner_id"?: string,"pin_hmac"?: string | null,"slug"?: string
                   }
                   Relationships: [
                     {
@@ -91,17 +91,37 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"id": string,"username": string
+                    "created_at": string,"id": string,"is_admin": boolean,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"username": string
+                    "created_at"?: string,"id": string,"is_admin"?: boolean,"username": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"username"?: string
+                    "created_at"?: string,"id"?: string,"is_admin"?: boolean,"username"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"reports": {
+                  Row: {
+                    "created_at": string,"details": string | null,"folder_id": string,"id": number,"ip_hash": string,"reason": string,"resolution": string | null,"resolved_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details"?: string | null,"folder_id": string,"id"?: never,"ip_hash": string,"reason": string,"resolution"?: string | null,"resolved_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string | null,"folder_id"?: string,"id"?: never,"ip_hash"?: string,"reason"?: string,"resolution"?: string | null,"resolved_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reports_folder_id_fkey"
+      columns: ["folder_id"]
+isOneToOne: false
+      referencedRelation: "folders"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -114,6 +134,9 @@ isOneToOne: false
                            },
 "reorder_files":
 { Args: { "p_file_ids": (string)[],"p_folder_id": string }; Returns: undefined
+                           },
+"submit_report":
+{ Args: { "p_details": string,"p_folder_id": string,"p_ip_hash": string,"p_reason": string }; Returns: string
                            },
 "try_folder_pin":
 { Args: { "p_candidate": string,"p_folder_id": string,"p_ip_hash": string }; Returns: string

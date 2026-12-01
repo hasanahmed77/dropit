@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -11,6 +12,12 @@ import { DeleteFolderButton } from "./file-actions";
 import { FileList } from "./file-list";
 import { FolderSettings } from "./folder-settings";
 import { Uploader } from "./uploader";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/dashboard/[slug]">): Promise<Metadata> {
+  return { title: (await params).slug };
+}
 
 export default function FolderPage({ params }: PageProps<"/dashboard/[slug]">) {
   return (
@@ -35,7 +42,7 @@ async function Folder({ params }: { params: PageProps<"/dashboard/[slug]">["para
     requireProfile(next),
     supabase
       .from("folders")
-      .select("id, slug, expires_at, pin_hmac")
+      .select("id, slug, expires_at, pin_hmac, disabled_at, disabled_reason")
       .eq("owner_id", userId)
       .eq("slug", slug)
       .maybeSingle(),
@@ -72,6 +79,16 @@ async function Folder({ params }: { params: PageProps<"/dashboard/[slug]">["para
           <CopyLink url={url} withLabel variant="primary" />
         </div>
       </section>
+
+      {folder.disabled_at ? (
+        <div role="alert" className="mt-6 border-[1.5px] border-accent-text bg-card p-4">
+          <p className="font-bold text-accent-text">This link was removed by ezdeck.</p>
+          <p className="mt-1 text-sm text-muted">
+            Reason: {folder.disabled_reason ?? "it broke ezdeck's rules"}. Visitors see a
+            &quot;removed&quot; page instead of your files.
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-6">
         <Uploader folderId={folder.id} supabaseUrl={env.NEXT_PUBLIC_SUPABASE_URL} />

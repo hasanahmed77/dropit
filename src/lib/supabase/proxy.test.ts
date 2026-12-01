@@ -7,7 +7,7 @@ vi.mock("@/lib/env", () => ({
 const { isProtectedPath } = await import("./proxy");
 
 describe("isProtectedPath", () => {
-  it.each(["/dashboard", "/dashboard/cse327", "/onboarding"])("protects %s", (p) => {
+  it.each(["/dashboard", "/dashboard/cse327", "/onboarding", "/admin"])("protects %s", (p) => {
     expect(isProtectedPath(p)).toBe(true);
   });
 
