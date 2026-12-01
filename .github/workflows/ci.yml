@@ -16,6 +16,7 @@ env:
   NEXT_PUBLIC_SITE_URL: http://localhost:3100
   # Test-only value; production has its own secret on Vercel.
   PIN_SECRET: ci-test-only-pin-secret-0123456789abcdef
+  CRON_SECRET: ci-test-only-cron-secret
 
 jobs:
   checks:
