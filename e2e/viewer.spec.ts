@@ -69,18 +69,23 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   await expect(viewer).toBeAttached();
   // Arrow keys only reach Microsoft's slides after one click inside them, so a prompt asks for it.
   // Arrows pressed before that must not jump to another file.
-  const prompt = pc.getByText("Click this bar to start");
-  await expect(prompt).toBeVisible();
+  // Microsoft sends no "loaded" signal, so the prompt waits for someone to touch the deck rather
+  // than sitting on its loading screen.
+  const prompt = pc.getByText("Click here to start presenting");
+  await expect(prompt).toHaveCount(0);
   await pc.keyboard.press("ArrowRight");
+  await expect(prompt).toBeVisible();
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
   // A click on the slide would count as "next" in PowerPoint and skip slide 1, so it's caught.
   // (Mouse clicks by position: the shield over the frame is the point, so no actionability wait.)
   const box = (await viewer.boundingBox())!;
   await pc.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(prompt).toBeVisible();
-  // The click goes on Microsoft's status bar instead: through the prompt, which then goes away.
-  await pc.mouse.click(box.x + 40, box.y + box.height - 10);
+  // The click goes on an empty stretch of Microsoft's status bar instead, through the prompt,
+  // which then goes away. Keys now go to Microsoft (F included), so the deck goes full screen too.
+  await pc.mouse.click(box.x + 120, box.y + box.height - 10);
   await expect(prompt).toHaveCount(0);
+  await expect.poll(() => pc.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   const link = new URL(new URL((await viewer.getAttribute("src"))!).searchParams.get("src")!);
   expect(link.pathname).toMatch(new RegExp(`^/${username}/cse327/files/[^/]+/Slides\\.pptx$`));
   expect(link.searchParams.has("token")).toBe(false);
@@ -94,7 +99,9 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   );
   expect(forged.status()).toBe(404);
 
-  // While the slides have focus our shortcuts pause, so the visible back link is the way out.
+  // While the slides have focus our shortcuts pause: Esc leaves full screen (the browser does
+  // that; here we do it), then the back link is the way out.
+  await pc.evaluate(() => document.exitFullscreen());
   await pc.getByRole("link", { name: "← cse327" }).click();
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327$`));
   await pc.context().close();

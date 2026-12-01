@@ -16,41 +16,61 @@ function subscribePointer(onChange: () => void) {
 /**
  * Microsoft's Office viewer (ADR 0004). Its slides live in a frame nested inside the one we embed,
  * and browsers don't let a page move keyboard focus into another site's nested frame. So arrow keys
- * only reach the slides after one real click inside them.
+ * only reach the slides after one real click inside them, and from then on every key goes to
+ * Microsoft: ours (F for full screen) can't be heard.
  *
- * A click on the slide counts as "next" in PowerPoint, so the first click would skip slide 1. A
+ * A click on the slide counts as "next" in PowerPoint, so starting there would skip slide 1. A
  * click on the viewer's status bar gives focus without moving. So until the deck has focus, a
- * shield stops clicks on the slide, and a band over the status bar (which clicks pass through) asks
- * for the click there. The counter in the middle of the bar keeps arrow keys to itself, so the
- * shield covers that too.
+ * shield catches clicks on the slide (and on the slide counter in the middle of the bar, which
+ * keeps arrow keys to itself) and on the bar's other controls, and a strip over the status bar, which clicks pass through, says
+ * where to click. That click also opens full screen (onStart), since F can't be pressed after it.
  *
- * Only for presentations on devices with a mouse: Word and Excel scroll rather than step, and on
- * touch screens people swipe.
+ * Microsoft sends no signal when the slides have loaded, so the hint stays hidden until someone
+ * moves over the deck, clicks it or presses a key, rather than sitting on the loading screen.
+ *
+ * Only for presentations on devices with a mouse: Word and Excel scroll, and touch screens swipe.
  */
-export function OfficeDeck({ url, name }: { url: string; name: string }) {
+export function OfficeDeck({
+  url,
+  name,
+  onStart,
+}: {
+  url: string;
+  name: string;
+  onStart?: () => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [active, setActive] = useState(false);
-  const [nudge, setNudge] = useState(0);
+  const [hint, setHint] = useState(false);
+  const [flash, setFlash] = useState(0);
   const mouse = useSyncExternalStore(
     subscribePointer,
     () => window.matchMedia(FINE_POINTER).matches,
     () => false,
   );
   const slides = /\.pptx?$/i.test(name);
+  const guard = slides && mouse && !active;
+  const start = useRef(onStart);
+  useEffect(() => {
+    start.current = onStart;
+  }, [onStart]);
 
   useEffect(() => {
     // When focus moves into the viewer, our window blurs and the iframe becomes the active element.
     const onBlur = () => {
       setTimeout(() => {
-        if (document.activeElement === frame.current) setActive(true);
+        if (document.activeElement !== frame.current) return;
+        setActive(true);
+        // The click that got us here counts as a user gesture, so full screen is allowed.
+        start.current?.();
       }, 0);
     };
     const onFocus = () => setActive(false); // clicked back out onto our page
-    // Keys pressed before the click would otherwise do nothing visible: pulse the prompt instead.
+    // Keys pressed before the click would otherwise do nothing visible: point at the bar instead.
     const onKey = (e: KeyboardEvent) => {
       if (["ArrowRight", "ArrowLeft", "PageDown", "PageUp", " "].includes(e.key)) {
         e.preventDefault();
-        setNudge((n) => n + 1);
+        nudge();
       }
     };
     window.addEventListener("blur", onBlur);
@@ -63,8 +83,10 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
     };
   }, []);
 
-  const guard = slides && mouse && !active;
-  const pulse = () => setNudge((n) => n + 1);
+  function nudge() {
+    setHint(true);
+    setFlash((n) => n + 1);
+  }
 
   return (
     <>
@@ -82,26 +104,36 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
           {/* Clicks on the slide would skip to slide 2: catch them and point at the bar instead. */}
           <div
             aria-hidden
-            onClick={pulse}
+            onClick={nudge}
+            onPointerMove={() => setHint(true)}
             className="absolute inset-x-0 top-0"
             style={{ bottom: STATUS_BAR }}
           />
-          <div
-            aria-hidden
-            onClick={pulse}
-            className="absolute bottom-0 left-1/2 w-40 -translate-x-1/2"
-            style={{ height: STATUS_BAR }}
-          />
-          {/* pointer-events-none: the click lands on Microsoft's status bar underneath. */}
-          <p
-            key={nudge}
-            aria-live="polite"
-            style={{ height: STATUS_BAR }}
-            className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 bg-accent px-3 font-mono text-xs text-ink ${nudge ? "animate-[pulse_0.6s_ease-in-out_2]" : ""}`}
-          >
-            <span className="font-bold">Click this bar to start</span>
-            <span className="hidden sm:inline">then ← → for slides and animations</span>
-          </p>
+          {/* The bar's own controls (logo link, ‹ counter ›, menu and full screen) stay covered:
+              only its empty stretches start the deck. */}
+          {["left-0 w-12", "left-1/2 w-48 -translate-x-1/2", "right-0 w-24"].map((place) => (
+            <div
+              key={place}
+              aria-hidden
+              onClick={nudge}
+              className={`absolute bottom-0 ${place}`}
+              style={{ height: STATUS_BAR }}
+            />
+          ))}
+          {hint ? (
+            // pointer-events-none: the click lands on Microsoft's status bar underneath.
+            <p
+              key={flash}
+              aria-live="polite"
+              style={{ height: STATUS_BAR }}
+              className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-ink font-mono text-[11px] text-paper/75 ${
+                flash ? "animate-[hint-flash_1.6s_ease-out]" : "animate-[hint-in_0.4s_ease-out]"
+              }`}
+            >
+              <span>Click here to start presenting</span>
+              <span className="hidden opacity-70 sm:inline">opens full screen · ← → to move</span>
+            </p>
+          ) : null}
         </>
       ) : null}
     </>
