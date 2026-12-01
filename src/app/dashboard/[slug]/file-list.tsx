@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type DragEvent } from "react";
 import { Button, cn } from "@/components/ui";
-import { fileTypeOf, formatBytes } from "@/lib/files";
+import { fileTypeOf, formatBytes, isPresentable } from "@/lib/files";
 import { reorderFiles } from "./actions";
 import { RemoveFileButton } from "./file-actions";
 
@@ -82,7 +82,7 @@ export function FileList({
             }}
             onDrop={(e) => onDrop(e, i)}
             className={cn(
-              "flex items-center gap-3 border-b border-line py-2",
+              "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-2",
               dragging === i && "opacity-40",
               over === i && dragging !== null && dragging !== i && "border-t-2 border-t-ink",
             )}
@@ -104,7 +104,7 @@ export function FileList({
               </svg>
             </span>
             <span className="w-5 font-mono text-[15px] font-bold text-accent-text">{i + 1}</span>
-            <span className="w-11 border border-ink py-0.5 text-center font-mono text-[10px] font-bold">
+            <span className="hidden w-11 border border-ink py-0.5 text-center font-mono text-[10px] font-bold sm:block">
               {fileTypeOf(f.name)?.label ?? "FILE"}
             </span>
             <span className="min-w-0 flex-1">
@@ -164,6 +164,13 @@ export function FileList({
               </a>
             ) : null}
             <RemoveFileButton fileId={f.id} name={f.name} />
+            {f.status === "ready" && !isPresentable(f.name) ? (
+              // Its own full-width line, so it never squeezes the file name on a phone.
+              <p className="-mt-1 basis-full pb-1 pl-8 text-xs text-accent-text sm:pl-[5.5rem] lg:pl-[6.75rem]">
+                Can&apos;t be presented in the browser: visitors will have to download it. Upload a
+                PDF version for one-click presenting.
+              </p>
+            ) : null}
           </li>
         ))}
       </ol>

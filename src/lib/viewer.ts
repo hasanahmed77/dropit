@@ -1,7 +1,9 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { fileTypeOf } from "@/lib/files";
+import { fileTypeOf, kindOf, type FileKind } from "@/lib/files";
+
+export { kindOf, type FileKind };
 import {
   accessCookieName,
   ACCESS_TTL_MS,
@@ -25,8 +27,6 @@ import { folderSlugSchema, usernameSchema } from "@/lib/validation";
 /** How long a signed file link works. Long enough to load a big PDF; short enough to not leak. */
 export const SIGNED_URL_SECONDS = 300;
 
-export type FileKind = "pdf" | "image" | "video" | "other";
-
 export type PublicFile = {
   id: string;
   name: string;
@@ -47,13 +47,6 @@ export type PublicFolder =
   | { state: "expired"; username: string; slug: string }
   | { state: "locked"; username: string; slug: string }
   | { state: "missing" };
-
-export function kindOf(mime: string): FileKind {
-  if (mime === "application/pdf") return "pdf";
-  if (mime.startsWith("image/")) return "image";
-  if (mime.startsWith("video/")) return "video";
-  return "other";
-}
 
 type Row = {
   id: string;

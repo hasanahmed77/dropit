@@ -209,6 +209,11 @@ export function Uploader({ folderId, supabaseUrl }: { folderId: string; supabase
         </Button>
       </div>
 
+      <p className="mt-2 text-xs text-muted">
+        <span className="font-medium text-ink">Tip:</span> PDFs present in one click on any
+        computer. PowerPoint → File → Save As → PDF. Google Slides → File → Download → PDF.
+      </p>
+
       {rejected.length > 0 && (
         <ul role="alert" className="mt-3 flex flex-col gap-1 text-sm text-accent-text">
           {rejected.map((r) => (

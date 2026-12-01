@@ -139,3 +139,22 @@ test("deleting a folder removes it and its stored files", async ({ page }) => {
   // The bytes are gone from Storage too, not just the rows.
   await expect.poll(async () => (await listAll()).length).toBe(0);
 });
+
+test("Word and PowerPoint files get a nudge to upload a PDF; PDFs don't", async ({ page }) => {
+  await newUserWithProfile(page);
+  await newFolder(page, "nudge");
+  await expect(page.getByText("PDFs present in one click on any computer.")).toBeVisible();
+  await page.getByLabel("Choose files to upload").setInputFiles([
+    pdf("Deck.pdf", 10 * 1024),
+    {
+      name: "Slides.pptx",
+      mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      buffer: Buffer.from("pptx bytes"),
+    },
+  ]);
+  const rows = files(page).getByRole("listitem");
+  await expect(rows).toHaveCount(2, { timeout: 30_000 });
+  const nudge = "Can't be presented in the browser";
+  await expect(rows.filter({ hasText: "Deck.pdf" })).not.toContainText(nudge);
+  await expect(rows.filter({ hasText: "Slides.pptx" })).toContainText(nudge);
+});
