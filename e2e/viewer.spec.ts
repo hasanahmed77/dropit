@@ -9,7 +9,7 @@ function admin() {
   });
 }
 
-/** Owner: create a folder with a 2-page PDF and a Word document (in that order). */
+/** Owner: create a folder with a 2-page PDF and a PowerPoint deck (in that order). */
 async function folderWithFiles(page: Page, slug: string) {
   const owner = await newUserWithProfile(page);
   await page.goto("/dashboard/new");
@@ -19,9 +19,9 @@ async function folderWithFiles(page: Page, slug: string) {
   await page.getByLabel("Choose files to upload").setInputFiles([
     { name: "Deck.pdf", mimeType: "application/pdf", buffer: makePdf(2) },
     {
-      name: "Notes.docx",
-      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      buffer: Buffer.from("not really a docx, but the right extension"),
+      name: "Slides.pptx",
+      mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      buffer: Buffer.from("not really a pptx, but the right extension"),
     },
   ]);
   await expect(page.getByRole("list", { name: "Files" }).getByRole("listitem")).toHaveCount(2, {
@@ -49,8 +49,8 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("Deck.pdf");
   await expect(rows.nth(0).getByRole("link", { name: "Present" })).toBeVisible();
-  await expect(rows.nth(1)).toContainText("Notes.docx");
-  await expect(rows.nth(1).getByRole("link", { name: "Download Notes.docx" })).toBeVisible();
+  await expect(rows.nth(1)).toContainText("Slides.pptx");
+  await expect(rows.nth(1).getByRole("link", { name: "Download Slides.pptx" })).toBeVisible();
   await expect(rows.nth(1).getByRole("link", { name: "Present" })).toBeVisible();
   await expect(pc.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 
@@ -69,15 +69,20 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   await expect(viewer).toBeAttached();
   // Arrow keys only reach Microsoft's slides after one click inside them, so a prompt asks for it.
   // Arrows pressed before that must not jump to another file.
-  const prompt = pc.getByText(/Click the slide to start|Opening slides…/);
+  const prompt = pc.getByText("Click this bar to start");
   await expect(prompt).toBeVisible();
   await pc.keyboard.press("ArrowRight");
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
-  // The prompt lets the click through to the slides, then gets out of the way.
-  await viewer.click({ position: { x: 200, y: 200 } });
+  // A click on the slide would count as "next" in PowerPoint and skip slide 1, so it's caught.
+  // (Mouse clicks by position: the shield over the frame is the point, so no actionability wait.)
+  const box = (await viewer.boundingBox())!;
+  await pc.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(prompt).toBeVisible();
+  // The click goes on Microsoft's status bar instead: through the prompt, which then goes away.
+  await pc.mouse.click(box.x + 40, box.y + box.height - 10);
   await expect(prompt).toHaveCount(0);
   const link = new URL(new URL((await viewer.getAttribute("src"))!).searchParams.get("src")!);
-  expect(link.pathname).toMatch(new RegExp(`^/${username}/cse327/files/[^/]+/Notes\\.docx$`));
+  expect(link.pathname).toMatch(new RegExp(`^/${username}/cse327/files/[^/]+/Slides\\.pptx$`));
   expect(link.searchParams.has("token")).toBe(false);
   const hop = await pc.request.get(link.pathname + link.search, { maxRedirects: 0 });
   expect(hop.status()).toBe(307);
@@ -105,9 +110,9 @@ test("anyone can download a file; the link is signed and short-lived", async ({
 
   const [download] = await Promise.all([
     pc.waitForEvent("download"),
-    pc.getByRole("link", { name: "Download Notes.docx" }).click(),
+    pc.getByRole("link", { name: "Download Slides.pptx" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("Notes.docx");
+  expect(download.suggestedFilename()).toBe("Slides.pptx");
 
   const href = await pc.getByRole("link", { name: "Download Deck.pdf" }).getAttribute("href");
   const res = await pc.request.get(href!, { maxRedirects: 0 });
@@ -153,17 +158,17 @@ test("missing and expired folders show the right page, and their files stay priv
 
 test("the owner's order is the order everyone sees", async ({ page, browser }) => {
   const { username } = await folderWithFiles(page, "ordered");
-  await page.getByRole("button", { name: "Move Notes.docx up" }).click();
+  await page.getByRole("button", { name: "Move Slides.pptx up" }).click();
   const ownerRows = page.getByRole("list", { name: "Files" }).getByRole("listitem");
-  await expect(ownerRows.nth(0)).toContainText("Notes.docx");
+  await expect(ownerRows.nth(0)).toContainText("Slides.pptx");
 
   const pc = await visitor(browser);
   await expect(async () => {
     await pc.goto(`/${username}/ordered`);
     const rows = pc.getByRole("list", { name: "Files" }).getByRole("listitem");
-    await expect(rows.nth(0)).toContainText("Notes.docx", { timeout: 1000 });
+    await expect(rows.nth(0)).toContainText("Slides.pptx", { timeout: 1000 });
   }).toPass({ timeout: 10_000 });
   await pc.keyboard.press("1");
-  await expect(pc.getByText("Notes.docx").first()).toBeVisible();
+  await expect(pc.getByText("Slides.pptx").first()).toBeVisible();
   await pc.context().close();
 });
