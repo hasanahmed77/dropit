@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader, Skeleton } from "@/components/ui";
@@ -6,6 +7,8 @@ import { requireUser } from "@/lib/auth/session";
 import { SITE_HOST } from "@/lib/site";
 import { RESERVED_USERNAMES, toSlug } from "@/lib/validation";
 import { ClaimUsernameForm } from "./claim-username-form";
+
+export const metadata: Metadata = { title: "Pick your name" };
 
 export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
   return (
