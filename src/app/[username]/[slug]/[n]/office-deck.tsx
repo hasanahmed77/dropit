@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { officeViewerUrl } from "@/lib/files";
 
 /** Height of the status bar ("Slide 1 of 9") at the bottom of Microsoft's slide viewer. */
 const STATUS_BAR = 23;
+/** The START button. Its height is what the status bar is scaled up to. */
+const BUTTON = { w: 208, h: 64 };
+/** The bar's own controls: a logo link on the left, ‹ counter › in the middle. */
+const BAR_LOGO = 48;
+const BAR_COUNTER = 96;
 
 const FINE_POINTER = "(pointer: fine)";
 function subscribePointer(onChange: () => void) {
@@ -14,35 +19,53 @@ function subscribePointer(onChange: () => void) {
 }
 
 /**
- * Microsoft's Office viewer (ADR 0004). Its slides live in a frame nested inside the one we embed,
- * and browsers don't let a page move keyboard focus into another site's nested frame. So arrow keys
- * only reach the slides after one real click inside them, and from then on every key goes to
- * Microsoft: ours (F for full screen) can't be heard.
+ * Where to put the iframe so an empty stretch of Microsoft's status bar sits right under the
+ * START button, scaled up to the button's height.
+ */
+export function startTransform(width: number, height: number) {
+  const scale = BUTTON.h / STATUS_BAR;
+  // Middle of the empty stretch between the logo and the counter, halfway down the bar.
+  const x = (BAR_LOGO + (width / 2 - BAR_COUNTER)) / 2;
+  const y = height - STATUS_BAR / 2;
+  return { scale, x: width / 2 - scale * x, y: height / 2 - scale * y };
+}
+
+/** Click shields around the START button: everything but the button itself. */
+const SHIELDS: CSSProperties[] = [
+  { left: 0, right: 0, top: 0, height: `calc(50% - ${BUTTON.h / 2}px)` },
+  { left: 0, right: 0, bottom: 0, height: `calc(50% - ${BUTTON.h / 2}px)` },
+  { left: 0, top: `calc(50% - ${BUTTON.h / 2}px)`, width: `calc(50% - ${BUTTON.w / 2}px)`, height: BUTTON.h },
+  { right: 0, top: `calc(50% - ${BUTTON.h / 2}px)`, width: `calc(50% - ${BUTTON.w / 2}px)`, height: BUTTON.h },
+];
+
+/**
+ * Microsoft's Office viewer (ADR 0004).
  *
- * A click on the slide counts as "next" in PowerPoint, so starting there would skip slide 1. A
- * click on the viewer's status bar gives focus without moving. So until the deck has focus, a
- * shield catches clicks on the slide (and on the slide counter in the middle of the bar, which
- * keeps arrow keys to itself) and on the bar's other controls, and a strip over the status bar, which clicks pass through, says
- * where to click. That click also opens full screen (onStart), since F can't be pressed after it.
+ * Its slides live in a frame nested inside the one we embed, and browsers only hand keyboard focus
+ * to another site's nested frame after a real click inside it. A click on the slide counts as
+ * "next" in PowerPoint, and nothing on our page can pass focus in. A click on the viewer's status
+ * bar gives focus without moving the slide, so that is what START really is:
  *
- * Microsoft sends no signal when the slides have loaded, so the hint stays hidden until someone
- * moves over the deck, clicks it or presses a key, rather than sitting on the loading screen.
+ * - Until the deck has the keys, it is dimmed and blurred, with a START button in the middle.
+ * - Behind the button, the iframe is moved and scaled so an empty stretch of the status bar fills
+ *   the button exactly. The button ignores the pointer, so the click lands on the bar.
+ * - Everywhere else, shields catch clicks (they would skip slide 1) and pulse the button.
+ * - Once the deck has focus, the iframe snaps back and ← → go to PowerPoint, animations included.
+ *   Clicking back onto our page (the full screen button, say) takes the keys back, so START
+ *   returns.
+ *
+ * Microsoft sends no "loaded" signal, but our page can count frames across origins: once the slide
+ * frame has made its own child frame, the slides are a moment away. Until then START waits.
  *
  * Only for presentations on devices with a mouse: Word and Excel scroll, and touch screens swipe.
  */
-export function OfficeDeck({
-  url,
-  name,
-  onStart,
-}: {
-  url: string;
-  name: string;
-  onStart?: () => void;
-}) {
+export function OfficeDeck({ url, name }: { url: string; name: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
-  const [hint, setHint] = useState(false);
-  const [flash, setFlash] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [nudge, setNudge] = useState(0);
   const mouse = useSyncExternalStore(
     subscribePointer,
     () => window.matchMedia(FINE_POINTER).matches,
@@ -50,27 +73,20 @@ export function OfficeDeck({
   );
   const slides = /\.pptx?$/i.test(name);
   const guard = slides && mouse && !active;
-  const start = useRef(onStart);
-  useEffect(() => {
-    start.current = onStart;
-  }, [onStart]);
 
   useEffect(() => {
     // When focus moves into the viewer, our window blurs and the iframe becomes the active element.
     const onBlur = () => {
       setTimeout(() => {
-        if (document.activeElement !== frame.current) return;
-        setActive(true);
-        // The click that got us here counts as a user gesture, so full screen is allowed.
-        start.current?.();
+        if (document.activeElement === frame.current) setActive(true);
       }, 0);
     };
-    const onFocus = () => setActive(false); // clicked back out onto our page
-    // Keys pressed before the click would otherwise do nothing visible: point at the bar instead.
+    const onFocus = () => setActive(false); // back on our page: the deck lost the keys
+    // Keys pressed before START would otherwise do nothing visible: pulse the button instead.
     const onKey = (e: KeyboardEvent) => {
-      if (["ArrowRight", "ArrowLeft", "PageDown", "PageUp", " "].includes(e.key)) {
+      if (["ArrowRight", "ArrowLeft", "PageDown", "PageUp", " ", "Enter"].includes(e.key)) {
         e.preventDefault();
-        nudge();
+        setNudge((n) => n + 1);
       }
     };
     window.addEventListener("blur", onBlur);
@@ -83,13 +99,42 @@ export function OfficeDeck({
     };
   }, []);
 
-  function nudge() {
-    setHint(true);
-    setFlash((n) => n + 1);
-  }
+  // Size of the stage, to line the status bar up with the button.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setSize({ w: entry.contentRect.width, h: entry.contentRect.height }),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Ready once Microsoft's slide frame has made its own child frame (counted across origins).
+  useEffect(() => {
+    if (!slides) return;
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    const poll = setInterval(() => {
+      try {
+        if ((frame.current?.contentWindow?.frames[0]?.frames.length ?? 0) > 0) {
+          clearInterval(poll);
+          wait = setTimeout(() => setReady(true), 600);
+        }
+      } catch {
+        // Not there yet.
+      }
+    }, 250);
+    return () => {
+      clearInterval(poll);
+      clearTimeout(wait);
+    };
+  }, [slides]);
+
+  const place = guard && ready && size ? startTransform(size.w, size.h) : null;
+  const pulse = () => setNudge((n) => n + 1);
 
   return (
-    <>
+    <div ref={box} className="absolute inset-0 overflow-hidden">
       <iframe
         ref={frame}
         src={officeViewerUrl(url)}
@@ -97,45 +142,54 @@ export function OfficeDeck({
         allow="fullscreen; autoplay"
         allowFullScreen
         referrerPolicy="no-referrer"
+        style={
+          place
+            ? {
+                transform: `translate(${place.x}px, ${place.y}px) scale(${place.scale})`,
+                transformOrigin: "0 0",
+              }
+            : undefined
+        }
         className="absolute inset-0 h-full w-full border-0 bg-white"
       />
       {guard ? (
         <>
-          {/* Clicks on the slide would skip to slide 2: catch them and point at the bar instead. */}
-          <div
-            aria-hidden
-            onClick={nudge}
-            onPointerMove={() => setHint(true)}
-            className="absolute inset-x-0 top-0"
-            style={{ bottom: STATUS_BAR }}
-          />
-          {/* The bar's own controls (logo link, ‹ counter ›, menu and full screen) stay covered:
-              only its empty stretches start the deck. */}
-          {["left-0 w-12", "left-1/2 w-48 -translate-x-1/2", "right-0 w-24"].map((place) => (
-            <div
-              key={place}
-              aria-hidden
-              onClick={nudge}
-              className={`absolute bottom-0 ${place}`}
-              style={{ height: STATUS_BAR }}
-            />
+          {/* Dim and blur the deck. */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-ink/75 backdrop-blur-md" />
+          {/* Catch every click except on the button (and on it too, until the slides are ready). */}
+          {(place ? SHIELDS : [{ inset: 0 }]).map((style, i) => (
+            <div key={i} aria-hidden onClick={pulse} className="absolute" style={style} />
           ))}
-          {hint ? (
-            // pointer-events-none: the click lands on Microsoft's status bar underneath.
-            <p
-              key={flash}
+          {/* pointer-events-none: the click goes through to Microsoft's status bar underneath. */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <span
+              key={nudge}
               aria-live="polite"
-              style={{ height: STATUS_BAR }}
-              className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-ink font-mono text-[11px] text-paper/75 ${
-                flash ? "animate-[hint-flash_1.6s_ease-out]" : "animate-[hint-in_0.4s_ease-out]"
-              }`}
+              style={{ width: BUTTON.w, height: BUTTON.h }}
+              className={`flex items-center justify-center gap-3 border-[1.5px] border-ink bg-accent text-xl font-bold tracking-widest text-ink shadow-[4px_4px_0_0_#000] ${
+                place ? "" : "opacity-60"
+              } ${nudge ? "animate-[pulse_0.6s_ease-in-out_2]" : ""}`}
             >
-              <span>Click here to start presenting</span>
-              <span className="hidden opacity-70 sm:inline">opens full screen · ← → to move</span>
-            </p>
-          ) : null}
+              {place ? (
+                <>
+                  <svg aria-hidden viewBox="0 0 16 16" className="size-4 fill-current">
+                    <path d="M4 2.5v11l9-5.5z" />
+                  </svg>
+                  START
+                </>
+              ) : (
+                "Loading…"
+              )}
+            </span>
+          </div>
+          <p
+            className="pointer-events-none absolute inset-x-0 font-mono text-xs text-paper/70 text-center"
+            style={{ top: `calc(50% + ${BUTTON.h / 2 + 16}px)` }}
+          >
+            {place ? "then ← → for slides and animations" : "Getting the slides from Microsoft"}
+          </p>
         </>
       ) : null}
-    </>
+    </div>
   );
 }
