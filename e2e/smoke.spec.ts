@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("sign-in page shows the pitch and the Google button", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A link you can actually remember",
-  );
+  // The headline types itself out; its accessible name is the whole sentence from the start.
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Upload once. Present anywhere." }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });
 

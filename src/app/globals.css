@@ -48,3 +48,16 @@
     color: var(--color-ink);
   }
 }
+
+/* Home page: the typing caret (typed-headline.tsx, link-demo.tsx). */
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
