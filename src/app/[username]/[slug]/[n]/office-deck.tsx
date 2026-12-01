@@ -34,8 +34,18 @@ export function startTransform(width: number, height: number) {
 const SHIELDS: CSSProperties[] = [
   { left: 0, right: 0, top: 0, height: `calc(50% - ${BUTTON.h / 2}px)` },
   { left: 0, right: 0, bottom: 0, height: `calc(50% - ${BUTTON.h / 2}px)` },
-  { left: 0, top: `calc(50% - ${BUTTON.h / 2}px)`, width: `calc(50% - ${BUTTON.w / 2}px)`, height: BUTTON.h },
-  { right: 0, top: `calc(50% - ${BUTTON.h / 2}px)`, width: `calc(50% - ${BUTTON.w / 2}px)`, height: BUTTON.h },
+  {
+    left: 0,
+    top: `calc(50% - ${BUTTON.h / 2}px)`,
+    width: `calc(50% - ${BUTTON.w / 2}px)`,
+    height: BUTTON.h,
+  },
+  {
+    right: 0,
+    top: `calc(50% - ${BUTTON.h / 2}px)`,
+    width: `calc(50% - ${BUTTON.w / 2}px)`,
+    height: BUTTON.h,
+  },
 ];
 
 /**
@@ -155,7 +165,10 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
       {guard ? (
         <>
           {/* Dim and blur the deck. */}
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-ink/75 backdrop-blur-md" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-ink/75 backdrop-blur-md"
+          />
           {/* Catch every click except on the button (and on it too, until the slides are ready). */}
           {(place ? SHIELDS : [{ inset: 0 }]).map((style, i) => (
             <div key={i} aria-hidden onClick={pulse} className="absolute" style={style} />
