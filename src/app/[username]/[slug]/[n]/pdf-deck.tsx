@@ -107,11 +107,11 @@ export function PdfDeck({ url }: { url: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [next, prev, total]);
 
-  if (error) return <p className="px-6 text-center text-paper/80">{error}</p>;
+  if (error) return <p className="px-6 text-center text-ink/80">{error}</p>;
 
   return (
     <div ref={box} className="absolute inset-0 flex items-center justify-center p-4">
-      {!doc ? <p className="font-mono text-sm text-paper/60">Opening PDF…</p> : null}
+      {!doc ? <p className="font-mono text-sm text-ink/60">Opening PDF…</p> : null}
       <canvas
         ref={canvas}
         aria-label={total ? `Page ${page} of ${total}` : "PDF page"}
@@ -134,7 +134,7 @@ export function PdfDeck({ url }: { url: string }) {
       {total ? (
         <p
           aria-live="polite"
-          className="pointer-events-none absolute right-4 bottom-3 font-mono text-xs text-paper/60"
+          className="pointer-events-none absolute right-4 bottom-3 font-mono text-xs text-ink/60"
         >
           {page} / {total}
         </p>

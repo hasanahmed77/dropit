@@ -1,20 +1,24 @@
 @import "tailwindcss";
 
 /*
- * ezdeck design tokens — the "shipping label" look from the design canvas.
- * Paper ground, ink lines, one orange accent, square corners, mono for URLs.
+ * ezdeck design tokens: dark only. The "shipping label" look on a near-black ground: light ink
+ * lines, one orange accent, square corners, mono for URLs. "paper" is the background and "ink" the
+ * foreground (text, rules), so components read the same in any palette.
  */
 @theme {
-  --color-paper: #f3f1ec;
-  --color-card: #ffffff;
-  --color-ink: #121212;
-  --color-muted: #5c5a55;
-  --color-faint: #8a877f;
-  --color-line: #c9c5bb;
-  --color-track: #ddd9cf;
+  --color-paper: #0e0e0d;
+  --color-card: #181817;
+  --color-ink: #f3f1ec;
+  --color-muted: #a8a59e;
+  --color-faint: #8c8982;
+  --color-line: #33322f;
+  --color-track: #2a2927;
   --color-accent: #ff4f00;
-  --color-accent-text: #b23a00;
-  --color-ok: #1f6b3a;
+  /* Orange for text and small marks on the dark ground (passes AA). */
+  --color-accent-text: #ff7a3d;
+  /* Text and rules that sit on an orange surface. */
+  --color-on-accent: #121212;
+  --color-ok: #5cc98a;
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
@@ -27,6 +31,7 @@
   html {
     background: var(--color-paper);
     color: var(--color-ink);
+    color-scheme: dark;
   }
 
   :focus-visible {
@@ -46,5 +51,18 @@
   55% {
     background-color: var(--color-accent);
     color: var(--color-ink);
+  }
+}
+
+/* Home page: the typing caret (typed-headline.tsx, link-demo.tsx). */
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
