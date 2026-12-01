@@ -41,6 +41,20 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
     else void stage.current?.requestFullscreen();
   }, []);
 
+  // Clicking anything on our page takes the keys back from an Office deck (office-deck.tsx), and
+  // they can't be handed back. So the full screen buttons act on mouse down and cancel the press,
+  // which keeps focus where it was. Keyboard presses (no mouse down) still come through onClick.
+  const fullscreenButton = {
+    onMouseDown: (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      toggleFullscreen();
+    },
+    onClick: (e: React.MouseEvent) => {
+      if (e.detail === 0) toggleFullscreen();
+    },
+  };
+
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
@@ -92,7 +106,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         {file.kind !== "other" ? (
           <button
             type="button"
-            onClick={toggleFullscreen}
+            {...fullscreenButton}
             aria-label={fullscreen ? "Exit full screen" : "Full screen"}
             title={fullscreen ? "Exit full screen" : "Full screen"}
             className="grid size-8 cursor-pointer place-items-center border border-paper/40 hover:bg-paper/10"
@@ -106,7 +120,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         {fullscreen ? (
           <button
             type="button"
-            onClick={toggleFullscreen}
+            {...fullscreenButton}
             aria-label="Exit full screen"
             title="Exit full screen (Esc)"
             className="absolute right-3 top-3 z-10 grid size-8 cursor-pointer place-items-center bg-ink/60 text-paper opacity-40 transition-opacity hover:opacity-100 focus-visible:opacity-100"
