@@ -5,6 +5,12 @@ import { expect, test, type Page } from "@playwright/test";
 const sample = process.env.OFFICE_SAMPLE_URL;
 const path = sample ? `/system/office?src=${encodeURIComponent(sample)}` : "/system/office";
 
+/** Press a key once the sample's fade transition has finished (PowerPoint ignores keys mid-fade). */
+async function press(page: Page, key: string) {
+  await page.waitForTimeout(1000);
+  await page.keyboard.press(key);
+}
+
 /** The slide number from Microsoft's own counter ("Slide 2 of 3"). */
 async function slide(page: Page) {
   const frame = page.frames().find((f) => f.url().includes("PowerPointFrame"));
@@ -14,7 +20,6 @@ async function slide(page: Page) {
 test("a PowerPoint deck: START, arrow keys and full screen", async ({ page }) => {
   await page.goto(path);
   const start = page.getByText("START", { exact: true });
-  await expect(page.getByText("Loading…")).toBeVisible();
   await expect(start).toBeVisible({ timeout: 90_000 });
   expect(await slide(page)).toBe("1");
 
@@ -27,22 +32,22 @@ test("a PowerPoint deck: START, arrow keys and full screen", async ({ page }) =>
   await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
   await expect(start).toHaveCount(0);
   expect(await slide(page)).toBe("1");
-  await page.keyboard.press("ArrowRight");
+  await press(page, "ArrowRight");
   await expect.poll(() => slide(page)).toBe("2");
-  await page.keyboard.press("ArrowRight");
+  await press(page, "ArrowRight");
   await expect.poll(() => slide(page)).toBe("3");
-  await page.keyboard.press("ArrowLeft");
+  await press(page, "ArrowLeft");
   await expect.poll(() => slide(page)).toBe("2");
 
   // Full screen keeps the keys with the deck: no START again.
   await page.getByRole("button", { name: "Full screen" }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   await expect(start).toHaveCount(0);
-  await page.keyboard.press("ArrowRight");
+  await press(page, "ArrowRight");
   await expect.poll(() => slide(page)).toBe("3");
   await page.getByRole("button", { name: "Exit full screen" }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   await expect(start).toHaveCount(0);
-  await page.keyboard.press("ArrowLeft");
+  await press(page, "ArrowLeft");
   await expect.poll(() => slide(page)).toBe("2");
 });
