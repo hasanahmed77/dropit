@@ -7,5 +7,5 @@ export { PinInput } from "./pin-input";
 export { Row, type RowProps } from "./row";
 export { Skeleton, SkeletonRows } from "./skeleton";
 export { Segmented, type SegmentedOption, type SegmentedProps } from "./segmented";
-export { Wordmark } from "./wordmark";
+export { LogoMark, Wordmark } from "./wordmark";
 export { cn } from "./cn";

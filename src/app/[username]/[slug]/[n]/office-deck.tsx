@@ -10,6 +10,8 @@ const BUTTON = { w: 208, h: 64 };
 /** The bar's own controls: a logo link on the left, ‹ counter › in the middle. */
 const BAR_LOGO = 48;
 const BAR_COUNTER = 96;
+/** How long after Microsoft's slide frame appears before START unlocks (see below). */
+const READY_GRACE = 2500;
 
 const FINE_POINTER = "(pointer: fine)";
 function subscribePointer(onChange: () => void) {
@@ -64,8 +66,12 @@ const SHIELDS: CSSProperties[] = [
  *   Clicking back onto our page (the full screen button, say) takes the keys back, so START
  *   returns.
  *
- * Microsoft sends no "loaded" signal, but our page can count frames across origins: once the slide
- * frame has made its own child frame, the slides are a moment away. Until then START waits.
+ * Microsoft sends no "loaded" signal, and nothing our page can see changes when the slide picture
+ * arrives (measured with slowed-down image requests: frame counts stay put, no messages, and other
+ * sites' network activity is hidden). The closest signal is frame counts, readable across origins:
+ * Microsoft's slide frame making its own child frame. On a normal connection the slide is drawn
+ * about half a second later, so START unlocks READY_GRACE after it. On a very slow connection the
+ * slide can still be fetching after START; the arrows work as soon as it appears.
  *
  * Only for presentations on devices with a mouse: Word and Excel scroll, and touch screens swipe.
  */
@@ -128,7 +134,7 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
       try {
         if ((frame.current?.contentWindow?.frames[0]?.frames.length ?? 0) > 0) {
           clearInterval(poll);
-          wait = setTimeout(() => setReady(true), 600);
+          wait = setTimeout(() => setReady(true), READY_GRACE);
         }
       } catch {
         // Not there yet.
