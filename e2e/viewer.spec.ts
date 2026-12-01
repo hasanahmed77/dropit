@@ -54,14 +54,24 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   await expect(rows.nth(1).getByRole("link", { name: "Present" })).toBeVisible();
   await expect(pc.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 
-  // 1 opens the first file; arrows move through the PDF's pages, then on to the next file.
+  // 1 opens the first file; arrows move through the PDF's pages and stop at its ends: one press
+  // too many mid-talk must not open another file.
   await pc.keyboard.press("1");
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/1$`));
   await expect(pc.getByRole("img", { name: "Page 1 of 2" })).toBeVisible({ timeout: 20_000 });
+  await pc.keyboard.press("ArrowLeft");
+  await expect(pc.getByRole("img", { name: "Page 1 of 2" })).toBeVisible();
   await pc.keyboard.press("ArrowRight");
   await expect(pc.getByRole("img", { name: "Page 2 of 2" })).toBeVisible();
   await pc.keyboard.press("ArrowRight");
+  await pc.waitForTimeout(300);
+  await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/1$`));
+  await expect(pc.getByRole("img", { name: "Page 2 of 2" })).toBeVisible();
+  // Switching files: the › button beside "File 1 of 2" (there's no ‹ on the first file).
+  await expect(pc.getByRole("link", { name: "Previous file" })).toHaveCount(0);
+  await pc.getByRole("link", { name: "Next file" }).click();
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
+  await expect(pc.getByRole("link", { name: "Previous file" })).toBeVisible();
   // Word and PowerPoint open in Microsoft's viewer (ADR 0004). Microsoft gets a short-lived link on
   // our domain (no `token` parameter, which it rejects) that redirects to a signed Storage URL.
   // Microsoft can't reach a local Supabase, so the test follows the chain instead of the rendering.

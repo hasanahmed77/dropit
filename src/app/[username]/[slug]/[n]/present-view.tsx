@@ -19,8 +19,9 @@ type Props = {
 };
 
 /**
- * Full-screen presenting. Keys: ← → / Space / PageUp PageDown move through pages (and on to the
- * next file at the end), 1–9 jump to a file, F toggles full screen, Esc goes back to the folder.
+ * Full-screen presenting. Keys: ← → / Space / PageUp PageDown move through a PDF's pages (and stop
+ * at its ends: arrows never switch files), 1–9 jump to a file, F toggles full screen, Esc goes back
+ * to the folder. The ‹ › buttons in the header switch files too.
  */
 export function PresentView({ base, slug, n, total, file, url, downloadHref }: Props) {
   const router = useRouter();
@@ -33,8 +34,6 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
     },
     [base, n, router, total],
   );
-  const prevFile = useCallback(() => goFile(n - 1), [goFile, n]);
-  const nextFile = useCallback(() => goFile(n + 1), [goFile, n]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -61,7 +60,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  // File-level keys. Page keys for PDFs are handled by PdfDeck, which calls prev/next at the ends.
+  // File-level keys.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -69,20 +68,11 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
       if (Number.isInteger(digit) && digit >= 1 && digit <= 9) return goFile(digit);
       if (e.key === "f" || e.key === "F") return toggleFullscreen();
       if (e.key === "Escape" && !document.fullscreenElement) return router.push(base);
-      // PDFs handle their own page keys; Office files are driven inside Microsoft's viewer.
-      if (file.kind !== "pdf" && file.kind !== "office") {
-        if (["ArrowRight", "PageDown", " "].includes(e.key)) {
-          e.preventDefault();
-          nextFile();
-        } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
-          e.preventDefault();
-          prevFile();
-        }
-      }
+      // Page keys belong to the file: PdfDeck for PDFs, Microsoft's viewer for Office files.
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [base, file.kind, goFile, nextFile, prevFile, router, toggleFullscreen]);
+  }, [base, goFile, router, toggleFullscreen]);
 
   return (
     <div ref={stage} className="flex min-h-dvh flex-1 flex-col bg-ink text-paper">
@@ -95,7 +85,14 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         <span className="min-w-0 flex-1 truncate text-sm">
           {total > 1 ? (
             <span className="font-mono text-paper/60">
-              File {n} of {total} ·{" "}
+              <FileStep href={n > 1 ? `${base}/${n - 1}` : null} label="Previous file">
+                ‹
+              </FileStep>
+              File {n} of {total}
+              <FileStep href={n < total ? `${base}/${n + 1}` : null} label="Next file">
+                ›
+              </FileStep>
+              ·{" "}
             </span>
           ) : null}
           {file.name}
@@ -129,7 +126,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           </button>
         ) : null}
         {file.kind === "pdf" && url ? (
-          <PdfDeck url={url} onBeforeFirst={prevFile} onAfterLast={nextFile} />
+          <PdfDeck url={url} />
         ) : file.kind === "image" && url ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived URL; no optimizer
           <img src={url} alt={file.name} className="max-h-full max-w-full object-contain" />
@@ -174,5 +171,32 @@ function FullscreenIcon({ exit }: { exit: boolean }) {
         <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />
       )}
     </svg>
+  );
+}
+
+/** ‹ or › beside "File 2 of 3": a link to the neighbouring file, or a dimmed mark at the ends. */
+function FileStep({
+  href,
+  label,
+  children,
+}: {
+  href: string | null;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const box = "inline-block w-6 text-center";
+  return href ? (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className={`${box} text-paper hover:text-accent`}
+    >
+      {children}
+    </Link>
+  ) : (
+    <span aria-hidden className={`${box} text-paper/25`}>
+      {children}
+    </span>
   );
 }

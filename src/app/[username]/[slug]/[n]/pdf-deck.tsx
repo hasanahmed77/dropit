@@ -6,17 +6,10 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 /**
  * Renders a PDF one page at a time, sized to fit the screen, like slides.
  * ← → / Space / PageUp PageDown change pages; clicking the left or right half does too.
- * Past the last page (or before the first) it hands over to the next/previous file.
+ * It stops at the first and last page: arrows never leave the file (switching files is 1–9 or
+ * the buttons in the header), so one press too many mid-talk can't open another deck.
  */
-export function PdfDeck({
-  url,
-  onBeforeFirst,
-  onAfterLast,
-}: {
-  url: string;
-  onBeforeFirst: () => void;
-  onAfterLast: () => void;
-}) {
+export function PdfDeck({ url }: { url: string }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const task = useRef<RenderTask | null>(null);
@@ -92,14 +85,11 @@ export function PdfDeck({
 
   const total = doc?.numPages ?? 0;
   const next = useCallback(() => {
-    if (!total) return;
     if (page < total) setPage(page + 1);
-    else onAfterLast();
-  }, [onAfterLast, page, total]);
+  }, [page, total]);
   const prev = useCallback(() => {
     if (page > 1) setPage(page - 1);
-    else onBeforeFirst();
-  }, [onBeforeFirst, page]);
+  }, [page]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
