@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
@@ -5,6 +6,8 @@ import { requireProfile } from "@/lib/auth/session";
 import { SITE_HOST } from "@/lib/site";
 import { DashboardShell } from "../shell";
 import { NewFolderForm } from "./new-folder-form";
+
+export const metadata: Metadata = { title: "New folder" };
 
 export default function NewFolderPage() {
   return (
