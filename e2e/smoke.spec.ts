@@ -12,3 +12,12 @@ test("dashboard redirects signed-out visitors to sign in", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/\?next=%2Fdashboard$/);
 });
+
+test("the logo goes home, and the tab has an icon", async ({ page }) => {
+  await page.goto("/nobody-here/nothing");
+  await page.getByRole("banner").getByRole("link", { name: "ezdeck", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/");
+  await expect(page.locator('link[rel="icon"][href*="icon.svg"]')).toBeAttached();
+  expect((await page.request.get("/favicon.ico")).ok()).toBe(true);
+});

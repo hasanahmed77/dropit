@@ -19,10 +19,9 @@ export function DashboardShell({
           <AccountMenu />
         </Suspense>
       </AppHeader>
-      <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-6 py-8 lg:px-12 lg:py-14 ${wide ? "" : "[&>*]:max-w-3xl"}`}
-      >
-        {children}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8 lg:px-12 lg:py-14">
+        {/* Narrow pages sit in one centred column, back link included. */}
+        {wide ? children : <div className="mx-auto max-w-3xl">{children}</div>}
       </main>
     </>
   );
