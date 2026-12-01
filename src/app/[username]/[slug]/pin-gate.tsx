@@ -34,6 +34,7 @@ export function PinGate({ username, slug }: { username: string; slug: string }) 
           key={attempt}
           label="PIN"
           size="lg"
+          masked
           autoFocus
           disabled={pending}
           invalid={Boolean(error)}
