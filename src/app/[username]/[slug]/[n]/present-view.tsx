@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/ui";
-import { officeViewerUrl, type FileKind } from "@/lib/files";
+import type { FileKind } from "@/lib/files";
+import { OfficeDeck } from "./office-deck";
 import { PdfDeck } from "./pdf-deck";
 
 type Props = {
@@ -54,7 +55,8 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
       if (Number.isInteger(digit) && digit >= 1 && digit <= 9) return goFile(digit);
       if (e.key === "f" || e.key === "F") return toggleFullscreen();
       if (e.key === "Escape" && !document.fullscreenElement) return router.push(base);
-      if (file.kind !== "pdf") {
+      // PDFs handle their own page keys; Office files are driven inside Microsoft's viewer.
+      if (file.kind !== "pdf" && file.kind !== "office") {
         if (["ArrowRight", "PageDown", " "].includes(e.key)) {
           e.preventDefault();
           nextFile();
@@ -86,7 +88,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         </span>
         {file.kind === "office" ? (
           <span className="hidden font-mono text-xs text-paper/60 lg:inline">
-            Click the slides, then use ← → · Back with the link on the left
+            Shortcuts pause while the slides have focus · Back with the link on the left
           </span>
         ) : null}
         <a href={downloadHref} className="font-mono text-xs text-paper/70 hover:text-paper">
@@ -112,16 +114,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         ) : file.kind === "video" && url ? (
           <video src={url} controls autoPlay className="max-h-full max-w-full" />
         ) : file.kind === "office" && url ? (
-          // Microsoft renders PowerPoint, Word and Excel with animations and transitions (ADR 0004).
-          // It fetches the file once through the short-lived signed URL.
-          <iframe
-            src={officeViewerUrl(url)}
-            title={`${file.name}, shown by Microsoft's Office viewer`}
-            allow="fullscreen; autoplay"
-            allowFullScreen
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 h-full w-full border-0 bg-white"
-          />
+          <OfficeDeck url={url} name={file.name} />
         ) : (
           <div className="max-w-md px-6 text-center">
             <p className="font-mono text-sm text-paper/60">{file.label}</p>

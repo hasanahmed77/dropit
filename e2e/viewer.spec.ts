@@ -67,6 +67,15 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   // Microsoft can't reach a local Supabase, so the test follows the chain instead of the rendering.
   const viewer = pc.locator('iframe[src^="https://view.officeapps.live.com/op/embed.aspx?src="]');
   await expect(viewer).toBeAttached();
+  // Arrow keys only reach Microsoft's slides after one click inside them, so a prompt asks for it.
+  // Arrows pressed before that must not jump to another file.
+  const prompt = pc.getByText(/Click the slide to start|Opening slides…/);
+  await expect(prompt).toBeVisible();
+  await pc.keyboard.press("ArrowRight");
+  await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
+  // The prompt lets the click through to the slides, then gets out of the way.
+  await viewer.click({ position: { x: 200, y: 200 } });
+  await expect(prompt).toHaveCount(0);
   const link = new URL(new URL((await viewer.getAttribute("src"))!).searchParams.get("src")!);
   expect(link.pathname).toMatch(new RegExp(`^/${username}/cse327/files/[^/]+/Notes\\.docx$`));
   expect(link.searchParams.has("token")).toBe(false);
@@ -80,7 +89,8 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   );
   expect(forged.status()).toBe(404);
 
-  await pc.keyboard.press("Escape");
+  // While the slides have focus our shortcuts pause, so the visible back link is the way out.
+  await pc.getByRole("link", { name: "← cse327" }).click();
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327$`));
   await pc.context().close();
 });
