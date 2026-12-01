@@ -11,6 +11,8 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 export default defineConfig({
   testDir: "./e2e",
+  // *.live.spec.ts run against Microsoft's real viewer: npm run test:office.
+  testIgnore: "**/*.live.spec.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

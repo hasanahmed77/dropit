@@ -56,7 +56,7 @@ const SHIELDS: CSSProperties[] = [
  * "next" in PowerPoint, and nothing on our page can pass focus in. A click on the viewer's status
  * bar gives focus without moving the slide, so that is what START really is:
  *
- * - Until the deck has the keys, it is dimmed and blurred, with a START button in the middle.
+ * - Until the deck has the keys, the stage is black, with a START button in the middle.
  * - Behind the button, the iframe is moved and scaled so an empty stretch of the status bar fills
  *   the button exactly. The button ignores the pointer, so the click lands on the bar.
  * - Everywhere else, shields catch clicks (they would skip slide 1) and pulse the button.
@@ -164,11 +164,8 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
       />
       {guard ? (
         <>
-          {/* Dim and blur the deck. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-ink/75 backdrop-blur-md"
-          />
+          {/* Black out the deck (it sits moved and scaled behind the button). */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-black" />
           {/* Catch every click except on the button (and on it too, until the slides are ready). */}
           {(place ? SHIELDS : [{ inset: 0 }]).map((style, i) => (
             <div key={i} aria-hidden onClick={pulse} className="absolute" style={style} />
@@ -179,7 +176,7 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
               key={nudge}
               aria-live="polite"
               style={{ width: BUTTON.w, height: BUTTON.h }}
-              className={`flex items-center justify-center gap-3 border-[1.5px] border-ink bg-accent text-xl font-bold tracking-widest text-ink shadow-[4px_4px_0_0_#000] ${
+              className={`flex items-center justify-center gap-3 border-[1.5px] border-ink bg-accent text-xl font-bold tracking-widest text-ink shadow-[4px_4px_0_0_#3a3a3a] ${
                 place ? "" : "opacity-60"
               } ${nudge ? "animate-[pulse_0.6s_ease-in-out_2]" : ""}`}
             >
