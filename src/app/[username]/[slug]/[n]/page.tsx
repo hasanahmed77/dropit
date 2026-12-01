@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/ui";
-import { getPublicFolder, signPublicFile } from "@/lib/viewer";
+import { getPublicFolder, officeViewerSource, signPublicFile } from "@/lib/viewer";
 import { Unavailable } from "../unavailable";
 import { PresentView } from "./present-view";
 
@@ -36,7 +36,12 @@ async function Present({ params }: { params: PageProps<"/[username]/[slug]/[n]">
   if (!file) notFound();
 
   const base = `/${folder.username}/${folder.slug}`;
-  const url = file.kind === "other" ? null : await signPublicFile(username, slug, file.id);
+  const url =
+    file.kind === "other"
+      ? null
+      : file.kind === "office"
+        ? await officeViewerSource(username, slug, file.id)
+        : await signPublicFile(username, slug, file.id);
   return (
     <PresentView
       key={file.id}

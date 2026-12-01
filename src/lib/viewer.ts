@@ -14,6 +14,8 @@ import {
   signAccess,
   verifyAccess,
 } from "@/lib/pin";
+import { OFFICE_LINK_TTL_MS, signOfficeLink, verifyOfficeLink } from "@/lib/office-link";
+import { SITE_ORIGIN } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { folderSlugSchema, usernameSchema } from "@/lib/validation";
 
@@ -190,4 +192,47 @@ function emptyCookie(row: Row) {
     path: `/${row.profiles.username}/${row.slug}`,
     maxAge: 0,
   };
+}
+
+/**
+ * ADR 0004: the URL handed to Microsoft's Office viewer for one file. Only call this after
+ * getPublicFolder returned "ok" for this visitor (so any PIN was already checked). Microsoft's
+ * servers fetch it without our cookies, so it carries its own short-lived signature.
+ */
+export async function officeViewerSource(
+  username: string,
+  slug: string,
+  fileId: string,
+  origin = SITE_ORIGIN,
+): Promise<string | null> {
+  const row = await loadFolder(username, slug);
+  const file = row?.files.find((f) => f.id === fileId && f.status === "ready");
+  if (!row || !file) return null;
+  const { exp, sig } = signOfficeLink(
+    pinSecret(),
+    file.id,
+    row.pin_hmac,
+    Date.now() + OFFICE_LINK_TTL_MS,
+  );
+  const path = `/${row.profiles.username}/${row.slug}/files/${file.id}/${encodeURIComponent(file.name)}`;
+  return `${origin}${path}?${new URLSearchParams({ exp, sig })}`;
+}
+
+/** Checks an Office viewer link and returns a Supabase signed URL for the file, or null. */
+export async function resolveOfficeLink(
+  username: string,
+  slug: string,
+  fileId: string,
+  exp: string | null,
+  sig: string | null,
+): Promise<string | null> {
+  const row = await loadFolder(username, slug);
+  if (!row || new Date(row.expires_at) <= new Date()) return null;
+  const file = row.files.find((f) => f.id === fileId && f.status === "ready");
+  if (!file || !verifyOfficeLink(pinSecret(), file.id, row.pin_hmac, exp, sig)) return null;
+
+  const { data, error } = await createAdminClient()
+    .storage.from("files")
+    .createSignedUrl(file.storage_path, SIGNED_URL_SECONDS);
+  return error || !data ? null : data.signedUrl;
 }

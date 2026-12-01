@@ -51,7 +51,7 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   await expect(rows.nth(0).getByRole("link", { name: "Present" })).toBeVisible();
   await expect(rows.nth(1)).toContainText("Notes.docx");
   await expect(rows.nth(1).getByRole("link", { name: "Download Notes.docx" })).toBeVisible();
-  await expect(rows.nth(1).getByRole("link", { name: "Present" })).toHaveCount(0);
+  await expect(rows.nth(1).getByRole("link", { name: "Present" })).toBeVisible();
   await expect(pc.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 
   // 1 opens the first file; arrows move through the PDF's pages, then on to the next file.
@@ -62,7 +62,23 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   await expect(pc.getByRole("img", { name: "Page 2 of 2" })).toBeVisible();
   await pc.keyboard.press("ArrowRight");
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
-  await expect(pc.getByText("can't be shown in the browser yet")).toBeVisible();
+  // Word and PowerPoint open in Microsoft's viewer (ADR 0004). Microsoft gets a short-lived link on
+  // our domain (no `token` parameter, which it rejects) that redirects to a signed Storage URL.
+  // Microsoft can't reach a local Supabase, so the test follows the chain instead of the rendering.
+  const viewer = pc.locator('iframe[src^="https://view.officeapps.live.com/op/embed.aspx?src="]');
+  await expect(viewer).toBeAttached();
+  const link = new URL(new URL((await viewer.getAttribute("src"))!).searchParams.get("src")!);
+  expect(link.pathname).toMatch(new RegExp(`^/${username}/cse327/files/[^/]+/Notes\\.docx$`));
+  expect(link.searchParams.has("token")).toBe(false);
+  const hop = await pc.request.get(link.pathname + link.search, { maxRedirects: 0 });
+  expect(hop.status()).toBe(307);
+  expect(hop.headers().location).toMatch(/\/storage\/v1\/object\/sign\/files\/.+token=/);
+  // Tampering with the signature gets nothing.
+  const forged = await pc.request.get(
+    `${link.pathname}?exp=${link.searchParams.get("exp")}&sig=forged`,
+    { maxRedirects: 0 },
+  );
+  expect(forged.status()).toBe(404);
 
   await pc.keyboard.press("Escape");
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327$`));

@@ -167,8 +167,8 @@ export function FileList({
             {f.status === "ready" && !isPresentable(f.name) ? (
               // Its own full-width line, so it never squeezes the file name on a phone.
               <p className="-mt-1 basis-full pb-1 pl-8 text-xs text-accent-text sm:pl-[5.5rem] lg:pl-[6.75rem]">
-                Can&apos;t be presented in the browser: visitors will have to download it. Upload a
-                PDF version for one-click presenting.
+                Can&apos;t be presented in the browser: visitors will have to download it. Export it
+                as PDF or PowerPoint for one-click presenting.
               </p>
             ) : null}
           </li>

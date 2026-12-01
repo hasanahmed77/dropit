@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/ui";
-import type { FileKind } from "@/lib/files";
+import { officeViewerUrl, type FileKind } from "@/lib/files";
 import { PdfDeck } from "./pdf-deck";
 
 type Props = {
@@ -84,6 +84,11 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           ) : null}
           {file.name}
         </span>
+        {file.kind === "office" ? (
+          <span className="hidden font-mono text-xs text-paper/60 lg:inline">
+            Click the slides, then use ← → · Back with the link on the left
+          </span>
+        ) : null}
         <a href={downloadHref} className="font-mono text-xs text-paper/70 hover:text-paper">
           Download
         </a>
@@ -106,13 +111,24 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           <img src={url} alt={file.name} className="max-h-full max-w-full object-contain" />
         ) : file.kind === "video" && url ? (
           <video src={url} controls autoPlay className="max-h-full max-w-full" />
+        ) : file.kind === "office" && url ? (
+          // Microsoft renders PowerPoint, Word and Excel with animations and transitions (ADR 0004).
+          // It fetches the file once through the short-lived signed URL.
+          <iframe
+            src={officeViewerUrl(url)}
+            title={`${file.name}, shown by Microsoft's Office viewer`}
+            allow="fullscreen; autoplay"
+            allowFullScreen
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 h-full w-full border-0 bg-white"
+          />
         ) : (
           <div className="max-w-md px-6 text-center">
             <p className="font-mono text-sm text-paper/60">{file.label}</p>
             <p className="mt-2 text-2xl font-bold">{file.name}</p>
             <p className="mt-3 text-paper/70">
-              This file type can&apos;t be shown in the browser yet. Download it and open it in
-              PowerPoint or Word.
+              Keynote and OpenDocument files can&apos;t be shown in the browser. Download it and
+              open it in Keynote or LibreOffice.
             </p>
             <a
               href={downloadHref}
