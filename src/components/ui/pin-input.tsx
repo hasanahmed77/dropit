@@ -11,6 +11,8 @@ type PinInputProps = {
   invalid?: boolean;
   autoFocus?: boolean;
   size?: "md" | "lg";
+  /** Show dots instead of digits, e.g. on a projector where the whole room can see the screen. */
+  masked?: boolean;
 };
 
 /** Four single-digit boxes. Typing moves forward, Backspace moves back, pasting fills them all. */
@@ -21,6 +23,7 @@ export function PinInput({
   invalid,
   autoFocus,
   size = "md",
+  masked = false,
 }: PinInputProps) {
   const [digits, setDigits] = useState(["", "", "", ""]);
   const refs = useRef<Array<HTMLInputElement | null>>([]);
@@ -78,8 +81,12 @@ export function PinInput({
           onKeyDown={(e) => onKeyDown(i, e)}
           onPaste={onPaste}
           onFocus={(e) => e.target.select()}
+          type={masked ? "password" : "text"}
           inputMode="numeric"
-          autoComplete={i === 0 ? "one-time-code" : "off"}
+          // Masked PINs are typed in front of others: keep password managers from offering to save.
+          autoComplete={masked ? "off" : i === 0 ? "one-time-code" : "off"}
+          data-1p-ignore={masked || undefined}
+          data-lpignore={masked ? "true" : undefined}
           pattern="[0-9]*"
           maxLength={1}
           disabled={disabled}
