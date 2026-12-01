@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/ui";
-import type { FileKind } from "@/lib/viewer";
+import type { FileKind } from "@/lib/files";
 import { PdfDeck } from "./pdf-deck";
 
 type Props = {

@@ -9,6 +9,7 @@ import {
   FILE_TYPES,
   fileTypeOf,
   formatBytes,
+  isPresentable,
   MAX_FILE_BYTES,
   MAX_FILES_PER_FOLDER,
   QUOTA_BYTES,
@@ -113,4 +114,14 @@ describe("limits match the database migration", () => {
     const fromTs = [...new Set(Object.values(FILE_TYPES).map((t) => t.mime))].sort();
     expect(fromSql).toEqual(fromTs);
   });
+});
+
+describe("isPresentable", () => {
+  it.each(["Deck.pdf", "photo.JPG", "demo.mp4", "clip.webm"])("%s presents in the browser", (n) =>
+    expect(isPresentable(n)).toBe(true),
+  );
+  it.each(["Slides.pptx", "Notes.docx", "old.ppt", "talk.key", "sheet.xlsx", "noext"])(
+    "%s has to be downloaded",
+    (n) => expect(isPresentable(n)).toBe(false),
+  );
 });

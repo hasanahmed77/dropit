@@ -119,3 +119,19 @@ export function formatBytes(bytes: number): string {
   const rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
   return `${rounded} ${units[unit]}`;
 }
+
+export type FileKind = "pdf" | "image" | "video" | "other";
+
+/** How a file can be shown in the browser. "other" (Word, PowerPoint…) can only be downloaded. */
+export function kindOf(mime: string): FileKind {
+  if (mime === "application/pdf") return "pdf";
+  if (mime.startsWith("image/")) return "image";
+  if (mime.startsWith("video/")) return "video";
+  return "other";
+}
+
+/** True when a file can be presented in the browser (decided by its extension, like uploads). */
+export function isPresentable(name: string): boolean {
+  const type = fileTypeOf(name);
+  return type !== null && kindOf(type.mime) !== "other";
+}
