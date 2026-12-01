@@ -41,6 +41,12 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
     else void stage.current?.requestFullscreen();
   }, []);
 
+  // Starting an Office deck hands every key to Microsoft's viewer, F included, so it goes full
+  // screen at the same time (office-deck.tsx).
+  const enterFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) stage.current?.requestFullscreen().catch(() => {});
+  }, []);
+
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
@@ -86,9 +92,9 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           ) : null}
           {file.name}
         </span>
-        {file.kind === "office" ? (
+        {file.kind === "office" && /\.pptx?$/i.test(file.name) ? (
           <span className="hidden font-mono text-xs text-paper/60 lg:inline">
-            Shortcuts pause while the slides have focus · Back with the link on the left
+            Click the strip under the slides to start · Esc leaves full screen
           </span>
         ) : null}
         <a href={downloadHref} className="font-mono text-xs text-paper/70 hover:text-paper">
@@ -114,7 +120,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         ) : file.kind === "video" && url ? (
           <video src={url} controls autoPlay className="max-h-full max-w-full" />
         ) : file.kind === "office" && url ? (
-          <OfficeDeck url={url} name={file.name} />
+          <OfficeDeck url={url} name={file.name} onStart={enterFullscreen} />
         ) : (
           <div className="max-w-md px-6 text-center">
             <p className="font-mono text-sm text-paper/60">{file.label}</p>

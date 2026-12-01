@@ -34,3 +34,17 @@
     outline-offset: 2px;
   }
 }
+
+/* Office deck start hint (office-deck.tsx): fades in, and flashes orange when someone needs it. */
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hint-flash {
+  0%,
+  55% {
+    background-color: var(--color-accent);
+    color: var(--color-ink);
+  }
+}
