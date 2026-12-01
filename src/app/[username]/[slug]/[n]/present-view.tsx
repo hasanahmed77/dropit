@@ -75,16 +75,16 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
   }, [base, goFile, router, toggleFullscreen]);
 
   return (
-    <div ref={stage} className="flex min-h-dvh flex-1 flex-col bg-ink text-paper">
+    <div ref={stage} className="flex min-h-dvh flex-1 flex-col bg-black text-ink">
       <div
-        className={`flex h-12 shrink-0 items-center gap-4 border-b border-paper/20 px-4 lg:px-6 ${fullscreen ? "hidden" : ""}`}
+        className={`flex h-12 shrink-0 items-center gap-4 border-b border-ink/20 px-4 lg:px-6 ${fullscreen ? "hidden" : ""}`}
       >
-        <Link href={base} className="font-mono text-sm text-paper/70 hover:text-paper">
+        <Link href={base} className="font-mono text-sm text-ink/70 hover:text-ink">
           ← {slug}
         </Link>
         <span className="min-w-0 flex-1 truncate text-sm">
           {total > 1 ? (
-            <span className="font-mono text-paper/60">
+            <span className="font-mono text-ink/60">
               <FileStep href={n > 1 ? `${base}/${n - 1}` : null} label="Previous file">
                 ‹
               </FileStep>
@@ -97,7 +97,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           ) : null}
           {file.name}
         </span>
-        <a href={downloadHref} className="font-mono text-xs text-paper/70 hover:text-paper">
+        <a href={downloadHref} className="font-mono text-xs text-ink/70 hover:text-ink">
           Download
         </a>
         {file.kind !== "other" ? (
@@ -106,7 +106,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
             {...fullscreenButton}
             aria-label={fullscreen ? "Exit full screen" : "Full screen"}
             title={fullscreen ? "Exit full screen" : "Full screen"}
-            className="grid size-8 cursor-pointer place-items-center border border-paper/40 hover:bg-paper/10"
+            className="grid size-8 cursor-pointer place-items-center border border-ink/40 hover:bg-ink/10"
           >
             <FullscreenIcon exit={fullscreen} />
           </button>
@@ -120,7 +120,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
             {...fullscreenButton}
             aria-label="Exit full screen"
             title="Exit full screen (Esc)"
-            className="absolute right-3 top-3 z-10 grid size-8 cursor-pointer place-items-center bg-ink/60 text-paper opacity-40 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+            className="absolute right-3 top-3 z-10 grid size-8 cursor-pointer place-items-center bg-black/60 text-ink opacity-40 transition-opacity hover:opacity-100 focus-visible:opacity-100"
           >
             <FullscreenIcon exit />
           </button>
@@ -136,9 +136,9 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           <OfficeDeck url={url} name={file.name} />
         ) : (
           <div className="max-w-md px-6 text-center">
-            <p className="font-mono text-sm text-paper/60">{file.label}</p>
+            <p className="font-mono text-sm text-ink/60">{file.label}</p>
             <p className="mt-2 text-2xl font-bold">{file.name}</p>
-            <p className="mt-3 text-paper/70">
+            <p className="mt-3 text-ink/70">
               Keynote and OpenDocument files can&apos;t be shown in the browser. Download it and
               open it in Keynote or LibreOffice.
             </p>
@@ -190,12 +190,12 @@ function FileStep({
       href={href}
       aria-label={label}
       title={label}
-      className={`${box} text-paper hover:text-accent`}
+      className={`${box} text-ink hover:text-accent`}
     >
       {children}
     </Link>
   ) : (
-    <span aria-hidden className={`${box} text-paper/25`}>
+    <span aria-hidden className={`${box} text-ink/25`}>
       {children}
     </span>
   );

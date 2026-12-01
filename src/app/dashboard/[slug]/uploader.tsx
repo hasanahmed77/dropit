@@ -170,7 +170,7 @@ export function Uploader({ folderId, supabaseUrl }: { folderId: string; supabase
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "flex flex-col gap-3 border-[1.5px] border-ink bg-accent p-4 sm:flex-row sm:items-center sm:justify-between lg:p-5",
+          "flex flex-col gap-3 border-[1.5px] border-on-accent bg-accent p-4 text-on-accent sm:flex-row sm:items-center sm:justify-between lg:p-5",
           dragging && "outline-4 outline-offset-2 outline-ink",
         )}
       >
@@ -193,7 +193,11 @@ export function Uploader({ folderId, supabaseUrl }: { folderId: string; supabase
             e.target.value = "";
           }}
         />
-        <Button variant="primary" onClick={() => inputRef.current?.click()} className="font-bold">
+        <Button
+          variant="primary"
+          onClick={() => inputRef.current?.click()}
+          className="bg-on-accent font-bold text-ink hover:bg-on-accent/85"
+        >
           <svg
             width="18"
             height="18"

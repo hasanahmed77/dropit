@@ -39,6 +39,8 @@ const FEATURES = [
 
 const section = "mx-auto w-full max-w-6xl px-6 lg:px-12";
 const eyebrow = "font-mono text-xs tracking-[0.12em] text-accent-text";
+const heading =
+  "mt-4 max-w-3xl text-4xl leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-5xl";
 
 export default function HomePage() {
   return (
@@ -69,20 +71,18 @@ export default function HomePage() {
           <LinkDemo />
         </section>
 
-        {/* The problem */}
-        <section className="border-t-[1.5px] border-ink">
-          <div className={`${section} py-20 lg:py-28`}>
+        {/* The problem: raised */}
+        <section className="bg-card">
+          <div className={`${section} py-24 lg:py-32`}>
             <p className={eyebrow}>THE PROBLEM</p>
-            <h2 className="mt-4 max-w-3xl text-4xl leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-5xl">
-              Presenting from someone else&apos;s computer is a mess.
-            </h2>
-            <ul className="mt-12 grid border-t-[1.5px] border-ink sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className={heading}>Presenting from someone else&apos;s computer is a mess.</h2>
+            <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {PROBLEMS.map(([title, body]) => (
-                <li
-                  key={title}
-                  className="border-b-[1.5px] border-ink py-6 sm:pr-6 lg:border-r-[1.5px] lg:border-b-0 lg:px-6 lg:first:pl-0 lg:last:border-r-0"
-                >
-                  <p className="font-mono text-sm font-bold">{title}</p>
+                <li key={title} className="bg-paper p-6 lg:p-7">
+                  <span aria-hidden="true" className="font-mono text-lg font-bold text-accent-text">
+                    ×
+                  </span>
+                  <p className="mt-3 font-mono text-sm font-bold">{title}</p>
                   <p className="mt-2 text-muted">{body}</p>
                 </li>
               ))}
@@ -90,13 +90,11 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* The fix */}
-        <section className="border-t-[1.5px] border-ink bg-card">
-          <div className={`${section} py-20 lg:py-28`}>
+        {/* The fix: paper */}
+        <section>
+          <div className={`${section} py-24 lg:py-32`}>
             <p className={eyebrow}>THE FIX</p>
-            <h2 className="mt-4 max-w-3xl text-4xl leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-5xl">
-              One link. Typed in five seconds.
-            </h2>
+            <h2 className={heading}>One link. Typed in five seconds.</h2>
             <p className="mt-6 text-lg text-muted">
               Upload tonight. Tomorrow, on any computer, type{" "}
               <MonoUrl
@@ -106,10 +104,10 @@ export default function HomePage() {
                 className="text-ink"
               />
             </p>
-            <ol className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-8">
+            <ol className="mt-16 grid gap-12 sm:grid-cols-3 sm:gap-10">
               {STEPS.map(([title, body], i) => (
-                <li key={title} className="border-t-[1.5px] border-ink pt-5">
-                  <span className="font-mono text-5xl font-bold text-accent">0{i + 1}</span>
+                <li key={title}>
+                  <span className="font-mono text-6xl font-bold text-accent">0{i + 1}</span>
                   <p className="mt-4 text-2xl font-extrabold tracking-[-0.02em]">{title}</p>
                   <p className="mt-2 text-muted">{body}</p>
                 </li>
@@ -118,16 +116,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* What you get */}
-        <section className="border-t-[1.5px] border-ink">
-          <div className={`${section} py-20 lg:py-28`}>
+        {/* What you get: raised */}
+        <section className="bg-card">
+          <div className={`${section} py-24 lg:py-32`}>
             <p className={eyebrow}>WHAT YOU GET</p>
-            <h2 className="mt-4 max-w-3xl text-4xl leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-5xl">
-              Built for the five minutes before you present.
-            </h2>
-            <ul className="mt-12 grid border-t-[1.5px] border-l-[1.5px] border-ink sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className={heading}>Built for the five minutes before you present.</h2>
+            <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(([title, body]) => (
-                <li key={title} className="border-r-[1.5px] border-b-[1.5px] border-ink p-6 lg:p-8">
+                <li key={title} className="bg-paper p-7 lg:p-8">
                   <p className="text-lg font-bold">{title}</p>
                   <p className="mt-2 text-muted">{body}</p>
                 </li>
@@ -136,8 +132,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Closing call to action */}
-        <section className="bg-ink text-paper">
+        {/* Closing call to action: orange */}
+        <section className="bg-accent text-on-accent">
           <div
             className={`${section} flex flex-col items-start gap-8 py-20 lg:flex-row lg:items-end lg:justify-between lg:py-24`}
           >
@@ -145,16 +141,16 @@ export default function HomePage() {
               <h2 className="max-w-2xl text-4xl leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-6xl">
                 Your next presentation is one link away.
               </h2>
-              <p className="mt-5 text-lg text-paper/70">
+              <p className="mt-5 text-lg font-medium">
                 Sign in with Google, name a folder, add your slides. About a minute.
               </p>
             </div>
             <a
               href="#start"
               className={buttonStyles({
-                variant: "accent",
+                variant: "primary",
                 size: "lg",
-                className: "shrink-0 gap-3",
+                className: "shrink-0 gap-3 bg-on-accent text-ink hover:bg-on-accent/85",
               })}
             >
               Get your link <span aria-hidden="true">→</span>
@@ -163,7 +159,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t-[1.5px] border-ink">
+      <footer>
         <div className={`${section} flex flex-wrap items-center justify-between gap-4 py-8`}>
           <span className="flex items-center gap-2 font-mono text-sm font-bold">
             <LogoMark className="size-4" />

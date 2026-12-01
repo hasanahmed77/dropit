@@ -19,7 +19,7 @@ export function MonoUrl({
   host = SITE_HOST,
   className,
 }: MonoUrlProps) {
-  const mark = "bg-accent px-[3px]";
+  const mark = "bg-accent px-[3px] text-on-accent";
   return (
     <span className={cn("font-mono font-medium break-all", className)}>
       {host}/<span className={cn(highlight === "username" && mark)}>{username}</span>

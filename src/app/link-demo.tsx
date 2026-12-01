@@ -83,7 +83,7 @@ export function LinkDemo() {
 
   return (
     <figure aria-hidden="true" className="w-full">
-      <div className="border-[1.5px] border-ink bg-card shadow-[8px_8px_0_0_var(--color-ink)]">
+      <div className="border-[1.5px] border-ink bg-card shadow-[8px_8px_0_0_var(--color-accent)]">
         {/* Browser bar */}
         <div className="flex items-center gap-3 border-b-[1.5px] border-ink px-3 py-2.5">
           <span className="font-mono text-xs text-muted">← →</span>

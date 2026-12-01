@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Office viewer test", robots: { index
 export default function OfficeTestPage() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <Suspense fallback={<div className="flex-1 bg-ink" />}>
+    <Suspense fallback={<div className="flex-1 bg-black" />}>
       <OfficePlayground />
     </Suspense>
   );

@@ -16,7 +16,7 @@ export async function generateMetadata({
 /** Present mode: one file, full screen, keyboard-driven. */
 export default function PresentPage({ params }: PageProps<"/[username]/[slug]/[n]">) {
   return (
-    <Suspense fallback={<div className="flex-1 bg-ink" />}>
+    <Suspense fallback={<div className="flex-1 bg-black" />}>
       <Present params={params} />
     </Suspense>
   );

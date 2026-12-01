@@ -182,7 +182,7 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
               key={nudge}
               aria-live="polite"
               style={{ width: BUTTON.w, height: BUTTON.h }}
-              className={`flex items-center justify-center gap-3 border-[1.5px] border-ink bg-accent text-xl font-bold tracking-widest text-ink shadow-[4px_4px_0_0_#3a3a3a] ${
+              className={`flex items-center justify-center gap-3 border-[1.5px] border-on-accent bg-accent text-xl font-bold tracking-widest text-on-accent shadow-[4px_4px_0_0_#3a3a3a] ${
                 place ? "" : "opacity-60"
               } ${nudge ? "animate-[pulse_0.6s_ease-in-out_2]" : ""}`}
             >
@@ -199,7 +199,7 @@ export function OfficeDeck({ url, name }: { url: string; name: string }) {
             </span>
           </div>
           <p
-            className="pointer-events-none absolute inset-x-0 font-mono text-xs text-paper/70 text-center"
+            className="pointer-events-none absolute inset-x-0 font-mono text-xs text-ink/70 text-center"
             style={{ top: `calc(50% + ${BUTTON.h / 2 + 16}px)` }}
           >
             {place ? "then ← → for slides and animations" : "Getting the slides from Microsoft"}
