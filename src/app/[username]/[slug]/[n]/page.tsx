@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -5,6 +6,12 @@ import { AppHeader } from "@/components/ui";
 import { getPublicFolder, officeViewerSource, signPublicFile } from "@/lib/viewer";
 import { Unavailable } from "../unavailable";
 import { PresentView } from "./present-view";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[username]/[slug]/[n]">): Promise<Metadata> {
+  return { title: `${(await params).slug} · ${(await params).n}` };
+}
 
 /** Present mode: one file, full screen, keyboard-driven. */
 export default function PresentPage({ params }: PageProps<"/[username]/[slug]/[n]">) {

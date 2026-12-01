@@ -131,6 +131,18 @@ describe("signPublicFile", () => {
   });
 });
 
+describe("taken-down folders", () => {
+  it("show as removed and never sign files", async () => {
+    row = {
+      id: "f1", slug: "s", expires_at: future, pin_hmac: null, disabled_at: past,
+      profiles: { username: "m" }, files: [file("a", 1)],
+    }; // prettier-ignore
+    expect((await getPublicFolder("mmm", "s")).state).toBe("removed");
+    expect(await signPublicFile("mmm", "s", "a")).toBeNull();
+    expect(signed).not.toHaveBeenCalled();
+  });
+});
+
 describe("PIN-protected folders", () => {
   const pin = hashPin(SECRET, "f1", "4821");
   const locked = () => ({

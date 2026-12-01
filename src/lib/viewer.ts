@@ -47,6 +47,7 @@ export type PublicFolder =
       files: PublicFile[];
     }
   | { state: "expired"; username: string; slug: string }
+  | { state: "removed"; username: string; slug: string }
   | { state: "locked"; username: string; slug: string }
   | { state: "missing" };
 
@@ -54,6 +55,7 @@ type Row = {
   id: string;
   slug: string;
   expires_at: string;
+  disabled_at: string | null;
   pin_hmac: string | null;
   profiles: { username: string };
   files: {
@@ -76,7 +78,7 @@ const loadFolder = cache(async (username: string, slug: string): Promise<Row | n
   const { data, error } = await createAdminClient()
     .from("folders")
     .select(
-      "id, slug, expires_at, pin_hmac, profiles!inner(username), files(id, name, mime, size_bytes, status, position, storage_path)",
+      "id, slug, expires_at, disabled_at, pin_hmac, profiles!inner(username), files(id, name, mime, size_bytes, status, position, storage_path)",
     )
     .eq("profiles.username", username.toLowerCase())
     .eq("slug", slug.toLowerCase())
@@ -93,6 +95,7 @@ export async function getPublicFolder(
   const row = await loadFolder(username, slug);
   if (!row) return { state: "missing" };
   const base = { username: row.profiles.username, slug: row.slug };
+  if (row.disabled_at) return { state: "removed", ...base };
   if (new Date(row.expires_at) <= now) return { state: "expired", ...base };
   if (row.pin_hmac) {
     const token = (await cookies()).get(accessCookieName(row.id))?.value;
@@ -162,7 +165,8 @@ export async function unlockPublicFolder(
 ): Promise<UnlockResult> {
   if (!isValidPin(pin)) return { status: "invalid" };
   const row = await loadFolder(username, slug);
-  if (!row || new Date(row.expires_at) <= new Date()) return { status: "missing" };
+  if (!row || row.disabled_at || new Date(row.expires_at) <= new Date())
+    return { status: "missing" };
   if (!row.pin_hmac) return { status: "ok", cookie: emptyCookie(row) };
 
   const secret = pinSecret();
@@ -227,7 +231,7 @@ export async function resolveOfficeLink(
   sig: string | null,
 ): Promise<string | null> {
   const row = await loadFolder(username, slug);
-  if (!row || new Date(row.expires_at) <= new Date()) return null;
+  if (!row || row.disabled_at || new Date(row.expires_at) <= new Date()) return null;
   const file = row.files.find((f) => f.id === fileId && f.status === "ready");
   if (!file || !verifyOfficeLink(pinSecret(), file.id, row.pin_hmac, exp, sig)) return null;
 
@@ -235,4 +239,24 @@ export async function resolveOfficeLink(
     .storage.from("files")
     .createSignedUrl(file.storage_path, SIGNED_URL_SECONDS);
   return error || !data ? null : data.signedUrl;
+}
+
+/** S-01: report a shared folder. Rate limited per visitor in the database (5 per hour). */
+export async function reportPublicFolder(
+  username: string,
+  slug: string,
+  reason: string,
+  details: string,
+  ip: string,
+): Promise<"ok" | "limited" | "missing"> {
+  const row = await loadFolder(username, slug);
+  if (!row) return "missing";
+  const { data, error } = await createAdminClient().rpc("submit_report", {
+    p_folder_id: row.id,
+    p_ip_hash: hashIp(pinSecret(), ip),
+    p_reason: reason,
+    p_details: details.slice(0, 500),
+  });
+  if (error) throw error;
+  return data === "limited" ? "limited" : "ok";
 }
