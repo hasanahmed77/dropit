@@ -67,25 +67,19 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   // Microsoft can't reach a local Supabase, so the test follows the chain instead of the rendering.
   const viewer = pc.locator('iframe[src^="https://view.officeapps.live.com/op/embed.aspx?src="]');
   await expect(viewer).toBeAttached();
-  // Arrow keys only reach Microsoft's slides after one click inside them, so a prompt asks for it.
-  // Arrows pressed before that must not jump to another file.
-  // Microsoft sends no "loaded" signal, so the prompt waits for someone to touch the deck rather
-  // than sitting on its loading screen.
-  const prompt = pc.getByText("Click here to start presenting");
-  await expect(prompt).toHaveCount(0);
+  // Arrow keys only reach Microsoft's slides after a click inside them, so the deck is dimmed
+  // behind a START button until then (the click really lands on Microsoft's status bar, lined up
+  // under the button). Locally Microsoft can't load the file, so START stays at "Loading…"; the
+  // START click itself is checked against the real viewer by hand (see office-deck.tsx).
+  await expect(pc.getByText("Loading…")).toBeVisible();
+  // Arrows pressed before START must not jump to another file...
   await pc.keyboard.press("ArrowRight");
-  await expect(prompt).toBeVisible();
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327/2$`));
-  // A click on the slide would count as "next" in PowerPoint and skip slide 1, so it's caught.
-  // (Mouse clicks by position: the shield over the frame is the point, so no actionability wait.)
+  // ...and a click on the slide (PowerPoint's "next") is caught. (Clicks by position: the shield
+  // over the frame is the point, so no actionability wait.)
   const box = (await viewer.boundingBox())!;
-  await pc.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(prompt).toBeVisible();
-  // The click goes on an empty stretch of Microsoft's status bar instead, through the prompt,
-  // which then goes away. Keys now go to Microsoft (F included), so the deck goes full screen too.
-  await pc.mouse.click(box.x + 120, box.y + box.height - 10);
-  await expect(prompt).toHaveCount(0);
-  await expect.poll(() => pc.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await pc.mouse.click(box.x + box.width / 2, box.y + box.height / 4);
+  await expect(pc.getByText("Loading…")).toBeVisible();
   const link = new URL(new URL((await viewer.getAttribute("src"))!).searchParams.get("src")!);
   expect(link.pathname).toMatch(new RegExp(`^/${username}/cse327/files/[^/]+/Slides\\.pptx$`));
   expect(link.searchParams.has("token")).toBe(false);
@@ -99,9 +93,11 @@ test("anyone can open a folder link and present a PDF with the keyboard", async 
   );
   expect(forged.status()).toBe(404);
 
-  // While the slides have focus our shortcuts pause: Esc leaves full screen (the browser does
-  // that; here we do it), then the back link is the way out.
-  await pc.evaluate(() => document.exitFullscreen());
+  // Full screen is an icon button, and back again.
+  await pc.getByRole("button", { name: "Full screen" }).click();
+  await expect.poll(() => pc.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await pc.getByRole("button", { name: "Exit full screen" }).click();
+  await expect.poll(() => pc.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
   await pc.getByRole("link", { name: "← cse327" }).click();
   await expect(pc).toHaveURL(new RegExp(`/${username}/cse327$`));
   await pc.context().close();

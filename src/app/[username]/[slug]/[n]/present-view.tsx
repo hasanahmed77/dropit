@@ -41,12 +41,6 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
     else void stage.current?.requestFullscreen();
   }, []);
 
-  // Starting an Office deck hands every key to Microsoft's viewer, F included, so it goes full
-  // screen at the same time (office-deck.tsx).
-  const enterFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) stage.current?.requestFullscreen().catch(() => {});
-  }, []);
-
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
@@ -92,11 +86,6 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           ) : null}
           {file.name}
         </span>
-        {file.kind === "office" && /\.pptx?$/i.test(file.name) ? (
-          <span className="hidden font-mono text-xs text-paper/60 lg:inline">
-            Click the strip under the slides to start · Esc leaves full screen
-          </span>
-        ) : null}
         <a href={downloadHref} className="font-mono text-xs text-paper/70 hover:text-paper">
           Download
         </a>
@@ -104,14 +93,27 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="cursor-pointer border border-paper/40 px-3 py-1 font-mono text-xs hover:bg-paper/10"
+            aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+            title={fullscreen ? "Exit full screen" : "Full screen"}
+            className="grid size-8 cursor-pointer place-items-center border border-paper/40 hover:bg-paper/10"
           >
-            Full screen <span className="text-paper/60">F</span>
+            <FullscreenIcon exit={fullscreen} />
           </button>
         ) : null}
       </div>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center">
+        {fullscreen ? (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label="Exit full screen"
+            title="Exit full screen (Esc)"
+            className="absolute right-3 top-3 z-10 grid size-8 cursor-pointer place-items-center bg-ink/60 text-paper opacity-40 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+          >
+            <FullscreenIcon exit />
+          </button>
+        ) : null}
         {file.kind === "pdf" && url ? (
           <PdfDeck url={url} onBeforeFirst={prevFile} onAfterLast={nextFile} />
         ) : file.kind === "image" && url ? (
@@ -120,7 +122,7 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         ) : file.kind === "video" && url ? (
           <video src={url} controls autoPlay className="max-h-full max-w-full" />
         ) : file.kind === "office" && url ? (
-          <OfficeDeck url={url} name={file.name} onStart={enterFullscreen} />
+          <OfficeDeck url={url} name={file.name} />
         ) : (
           <div className="max-w-md px-6 text-center">
             <p className="font-mono text-sm text-paper/60">{file.label}</p>
@@ -139,5 +141,24 @@ export function PresentView({ base, slug, n, total, file, url, downloadHref }: P
         )}
       </div>
     </div>
+  );
+}
+
+/** Four corners pointing out (enter) or in (exit). */
+function FullscreenIcon({ exit }: { exit: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 16 16"
+      className="size-4 fill-none stroke-current"
+      strokeWidth={1.5}
+      strokeLinecap="square"
+    >
+      {exit ? (
+        <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" />
+      ) : (
+        <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />
+      )}
+    </svg>
   );
 }
