@@ -140,10 +140,10 @@ test("deleting a folder removes it and its stored files", async ({ page }) => {
   await expect.poll(async () => (await listAll()).length).toBe(0);
 });
 
-test("Word and PowerPoint files get a nudge to upload a PDF; PDFs don't", async ({ page }) => {
+test("only Keynote and OpenDocument files get the download-only note", async ({ page }) => {
   await newUserWithProfile(page);
   await newFolder(page, "nudge");
-  await expect(page.getByText("PDFs present in one click on any computer.")).toBeVisible();
+  await expect(page.getByText(/present in one click on any computer/)).toBeVisible();
   await page.getByLabel("Choose files to upload").setInputFiles([
     pdf("Deck.pdf", 10 * 1024),
     {
@@ -151,10 +151,12 @@ test("Word and PowerPoint files get a nudge to upload a PDF; PDFs don't", async 
       mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       buffer: Buffer.from("pptx bytes"),
     },
+    { name: "Talk.key", mimeType: "application/vnd.apple.keynote", buffer: Buffer.from("key") },
   ]);
   const rows = files(page).getByRole("listitem");
-  await expect(rows).toHaveCount(2, { timeout: 30_000 });
-  const nudge = "Can't be presented in the browser";
-  await expect(rows.filter({ hasText: "Deck.pdf" })).not.toContainText(nudge);
-  await expect(rows.filter({ hasText: "Slides.pptx" })).toContainText(nudge);
+  await expect(rows).toHaveCount(3, { timeout: 30_000 });
+  const note = "Can't be presented in the browser";
+  await expect(rows.filter({ hasText: "Deck.pdf" })).not.toContainText(note);
+  await expect(rows.filter({ hasText: "Slides.pptx" })).not.toContainText(note);
+  await expect(rows.filter({ hasText: "Talk.key" })).toContainText(note);
 });

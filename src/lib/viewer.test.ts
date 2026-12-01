@@ -34,7 +34,14 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
-const { getPublicFolder, kindOf, signPublicFile, unlockPublicFolder } = await import("./viewer");
+const {
+  getPublicFolder,
+  kindOf,
+  officeViewerSource,
+  resolveOfficeLink,
+  signPublicFile,
+  unlockPublicFolder,
+} = await import("./viewer");
 const { accessCookieName, hashPin, signAccess } = await import("./pin");
 
 const future = new Date(Date.now() + 86_400_000).toISOString();
@@ -61,7 +68,8 @@ describe("kindOf", () => {
     ["application/pdf", "pdf"],
     ["image/png", "image"],
     ["video/mp4", "video"],
-    ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "other"],
+    ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "office"],
+    ["application/vnd.apple.keynote", "other"],
   ])("%s → %s", (mime, kind) => {
     expect(kindOf(mime)).toBe(kind);
   });
@@ -182,5 +190,49 @@ describe("PIN-protected folders", () => {
     row = { ...locked(), expires_at: past };
     expect((await unlockPublicFolder("mmm", "s", "4821", "ip")).status).toBe("missing");
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("Office viewer links", () => {
+  const docx = () => ({
+    ...file("w", 1, "ready", "Notes.docx"),
+    mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  const open = () => ({
+    id: "f1", slug: "s", expires_at: future, pin_hmac: null,
+    profiles: { username: "m" }, files: [docx()],
+  }); // prettier-ignore
+
+  it("mints a link on our domain, with the file name in the path and no token parameter", async () => {
+    row = open();
+    const link = new URL((await officeViewerSource("mmm", "s", "w", "https://ezdeck.test"))!);
+    expect(link.origin).toBe("https://ezdeck.test");
+    expect(link.pathname).toBe("/m/s/files/w/Notes.docx");
+    expect([...link.searchParams.keys()].sort()).toEqual(["exp", "sig"]);
+  });
+
+  it("resolves a fresh link to a signed Storage URL", async () => {
+    row = open();
+    const link = new URL((await officeViewerSource("mmm", "s", "w", "https://ezdeck.test"))!);
+    const url = await resolveOfficeLink(
+      "mmm",
+      "s",
+      "w",
+      link.searchParams.get("exp"),
+      link.searchParams.get("sig"),
+    );
+    expect(url).toBe("https://signed.example/x");
+    expect(signed).toHaveBeenCalledWith("o/f/w", 300);
+  });
+
+  it("refuses a link after the PIN changes, or once the folder expires", async () => {
+    row = open();
+    const link = new URL((await officeViewerSource("mmm", "s", "w", "https://ezdeck.test"))!);
+    const [exp, sig] = [link.searchParams.get("exp"), link.searchParams.get("sig")];
+    row = { ...open(), pin_hmac: "x".repeat(43) };
+    expect(await resolveOfficeLink("mmm", "s", "w", exp, sig)).toBeNull();
+    row = { ...open(), expires_at: past };
+    expect(await resolveOfficeLink("mmm", "s", "w", exp, sig)).toBeNull();
+    expect(signed).not.toHaveBeenCalled();
   });
 });

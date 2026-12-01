@@ -210,8 +210,8 @@ export function Uploader({ folderId, supabaseUrl }: { folderId: string; supabase
       </div>
 
       <p className="mt-2 text-xs text-muted">
-        <span className="font-medium text-ink">Tip:</span> PDFs present in one click on any
-        computer. PowerPoint → File → Save As → PDF. Google Slides → File → Download → PDF.
+        PDF, PowerPoint, Word, Excel, images and video present in one click on any computer,
+        animations included. Keynote and OpenDocument files can only be downloaded.
       </p>
 
       {rejected.length > 0 && (

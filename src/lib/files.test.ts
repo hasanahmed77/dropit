@@ -10,6 +10,8 @@ import {
   fileTypeOf,
   formatBytes,
   isPresentable,
+  kindOf,
+  officeViewerUrl,
   MAX_FILE_BYTES,
   MAX_FILES_PER_FOLDER,
   QUOTA_BYTES,
@@ -117,11 +119,33 @@ describe("limits match the database migration", () => {
 });
 
 describe("isPresentable", () => {
-  it.each(["Deck.pdf", "photo.JPG", "demo.mp4", "clip.webm"])("%s presents in the browser", (n) =>
-    expect(isPresentable(n)).toBe(true),
+  it.each([
+    "Deck.pdf",
+    "photo.JPG",
+    "demo.mp4",
+    "Slides.pptx",
+    "old.ppt",
+    "Notes.docx",
+    "sheet.xlsx",
+  ])("%s presents in the browser", (n) => expect(isPresentable(n)).toBe(true));
+  it.each(["talk.key", "slides.odp", "notes.odt", "noext"])("%s has to be downloaded", (n) =>
+    expect(isPresentable(n)).toBe(false),
   );
-  it.each(["Slides.pptx", "Notes.docx", "old.ppt", "talk.key", "sheet.xlsx", "noext"])(
-    "%s has to be downloaded",
-    (n) => expect(isPresentable(n)).toBe(false),
-  );
+});
+
+describe("kindOf and officeViewerUrl", () => {
+  it("classifies Office files for Microsoft's viewer", () => {
+    expect(kindOf(FILE_TYPES.pptx.mime)).toBe("office");
+    expect(kindOf(FILE_TYPES.docx.mime)).toBe("office");
+    expect(kindOf(FILE_TYPES.key.mime)).toBe("other");
+    expect(kindOf(FILE_TYPES.odp.mime)).toBe("other");
+  });
+
+  it("encodes the signed file URL into Microsoft's embed URL", () => {
+    const signed = "https://x.supabase.co/storage/v1/object/sign/files/a/b/c?token=abc&x=1";
+    expect(officeViewerUrl(signed)).toBe(
+      `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(signed)}`,
+    );
+    expect(officeViewerUrl(signed)).not.toContain("&x=1");
+  });
 });

@@ -120,14 +120,28 @@ export function formatBytes(bytes: number): string {
   return `${rounded} ${units[unit]}`;
 }
 
-export type FileKind = "pdf" | "image" | "video" | "other";
+export type FileKind = "pdf" | "image" | "video" | "office" | "other";
 
-/** How a file can be shown in the browser. "other" (Word, PowerPoint…) can only be downloaded. */
+/** Word, PowerPoint and Excel: shown through Microsoft's free web viewer (see ADR 0004). */
+export const OFFICE_MIMES: ReadonlySet<string> = new Set(
+  ["ppt", "pptx", "doc", "docx", "xls", "xlsx"].map((ext) => FILE_TYPES[ext].mime),
+);
+
+/**
+ * How a file can be shown in the browser. "other" (Keynote, OpenDocument) can only be
+ * downloaded; Microsoft's viewer doesn't render those.
+ */
 export function kindOf(mime: string): FileKind {
   if (mime === "application/pdf") return "pdf";
   if (mime.startsWith("image/")) return "image";
   if (mime.startsWith("video/")) return "video";
+  if (OFFICE_MIMES.has(mime)) return "office";
   return "other";
+}
+
+/** Microsoft's embed URL for an Office file at a publicly fetchable (signed) URL. */
+export function officeViewerUrl(fileUrl: string): string {
+  return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fileUrl)}`;
 }
 
 /** True when a file can be presented in the browser (decided by its extension, like uploads). */
