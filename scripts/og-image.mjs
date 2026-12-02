@@ -25,7 +25,7 @@ const html = /* html */ `<!doctype html>
     ezdeck
   </div>
   <h1>Upload once.<br>Present <u>anywhere.</u></h1>
-  <div class="url"><span>ezdeck.vercel.app/maya/</span><b>thesis-defense</b><span style="padding-left:0"></span></div>
+  <div class="url"><span>ezdeck.vercel.app/zary/</span><b>thesis-defense</b><span style="padding-left:0"></span></div>
   <div class="bar"></div>
 </body></html>`;
 

@@ -5,7 +5,7 @@
 [![Load test](https://github.com/hasanahmed77/ezdeck/actions/workflows/loadtest.yml/badge.svg)](https://github.com/hasanahmed77/ezdeck/actions/workflows/loadtest.yml)
 
 **Upload once. Present anywhere.** Put your slides at a short link like
-`ezdeck.vercel.app/maya/thesis-defense`, then type it on the lab PC, the projector laptop or a
+`ezdeck.vercel.app/zary/thesis-defense`, then type it on the lab PC, the projector laptop or a
 friend's Mac and press Present. No USB stick, and no logging in to anything on someone else's
 computer.
 
