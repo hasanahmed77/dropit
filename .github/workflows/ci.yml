@@ -80,3 +80,23 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Q-08: the app also runs outside Vercel. Build the image on every PR so it can't rot.
+      - name: Build image
+        run: >
+          docker build -t ezdeck:ci
+          --build-arg NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+          --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+          --build-arg NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL .
+      - name: Container serves the app
+        run: |
+          docker run -d --name ezdeck -p 3000:3000 -e PIN_SECRET -e CRON_SECRET ezdeck:ci
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/ >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:3000/ | grep -q "Upload once"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/cron/cleanup)" = 401
+          test "$(docker exec ezdeck whoami)" = node
