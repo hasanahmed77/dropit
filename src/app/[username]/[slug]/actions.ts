@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { log } from "@/lib/log";
 import { isReportReason } from "@/lib/reports";
 import { reportPublicFolder, unlockPublicFolder } from "@/lib/viewer";
 
@@ -27,6 +28,8 @@ export async function unlockFolder(
     case "wrong":
       return { ok: false, error: "Wrong PIN. Try again." };
     case "limited":
+      // A rate limit firing is the one PIN event worth seeing: it's what an attack looks like.
+      log.warn("pin_rate_limited", { username, slug });
       return { ok: false, error: "Too many tries. Wait a minute, then try again." };
     case "invalid":
       return { ok: false, error: "A PIN is 4 digits." };
@@ -55,8 +58,10 @@ export async function reportFolder(
   }
   const result = await reportPublicFolder(username, slug, reason, details, await visitorIp());
   if (result === "limited") {
+    log.warn("report_rate_limited", { username, slug });
     return { ok: false, error: "You've sent a lot of reports. Try again in an hour." };
   }
   if (result === "missing") return { ok: false, error: "This link doesn't exist anymore." };
+  log.info("report_submitted", { username, slug, reason });
   return { ok: true };
 }

@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders({
           supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321",
+          sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN || undefined,
           dev: process.env.NODE_ENV !== "production",
         }),
       },

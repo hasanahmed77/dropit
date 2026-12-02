@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { runCleanup } from "@/lib/cleanup";
+import { log } from "@/lib/log";
 
 /**
  * J-05: called nightly by Vercel Cron (vercel.json). Vercel sends `Authorization: Bearer
@@ -14,9 +15,12 @@ export async function GET(request: NextRequest) {
     Boolean(secret) &&
     given.length === expected.length &&
     timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!ok) {
+    log.warn("cron_unauthorized", { path: "/api/cron/cleanup" });
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const result = await runCleanup();
-  console.log("cleanup", JSON.stringify(result));
+  log.info("cleanup_done", result);
   return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
 }
