@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:office": "playwright test --config playwright.office.config.ts",
+    "test:deployed": "playwright test --config playwright.deployed.config.ts",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
