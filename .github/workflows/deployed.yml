@@ -1,10 +1,15 @@
 name: Deployed smoke tests
 
-# Q-01: after Vercel finishes a deployment (preview or production), run the read-only smoke suite
-# (e2e/deployed/) against that exact URL and commit. Can also be started by hand with any URL.
+# Q-01: after Vercel finishes a deployment, run the read-only smoke suite (e2e/deployed/) against
+# it. Two triggers, whichever the project sends:
+#  - repository_dispatch (vercel.deployment.success): preview or production, with the exact URL.
+#  - status: Vercel's "Vercel" commit status turning green on main, i.e. a production deploy;
+#    tested at the production URL.
+# Can also be started by hand with any URL.
 on:
   repository_dispatch:
     types: [vercel.deployment.success]
+  status:
   workflow_dispatch:
     inputs:
       url:
@@ -16,23 +21,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: deployed-${{ github.event.client_payload.url || inputs.url }}
+  group: deployed-${{ github.event.client_payload.url || inputs.url || github.event.sha }}
   cancel-in-progress: true
 
 jobs:
   smoke:
-    name: Smoke test ${{ github.event.client_payload.environment || 'manual' }} deployment
+    name: Smoke test ${{ github.event.client_payload.environment || (github.event_name == 'status' && 'production') || 'manual' }} deployment
+    # For commit statuses: only Vercel's, only green, only on main (production).
+    if: >
+      github.event_name != 'status' || (
+        github.event.context == 'Vercel' &&
+        github.event.state == 'success' &&
+        contains(github.event.branches.*.name, 'main'))
     runs-on: ubuntu-latest
     env:
-      DEPLOYED_URL: ${{ github.event.client_payload.url || inputs.url }}
-      ENVIRONMENT: ${{ github.event.client_payload.environment || 'manual' }}
+      DEPLOYED_URL: ${{ github.event.client_payload.url || inputs.url || 'https://ezdeck.vercel.app' }}
+      ENVIRONMENT: ${{ github.event.client_payload.environment || (github.event_name == 'status' && 'production') || 'manual' }}
       # Optional: lets the suite through Vercel's protection on previews. Production doesn't need it.
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
           # The tests that match the deployed code, not whatever main is now.
-          ref: ${{ github.event.client_payload.git.sha || github.sha }}
+          ref: ${{ github.event.client_payload.git.sha || github.event.sha || github.sha }}
       - name: Skip protected previews without a bypass secret
         id: gate
         run: |
