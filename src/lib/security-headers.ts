@@ -13,12 +13,16 @@
  */
 export function contentSecurityPolicy({
   supabaseUrl,
+  sentryDsn,
   dev = false,
 }: {
   supabaseUrl: string;
+  /** When set, the browser may send error reports to this DSN's ingest host (Q-03). */
+  sentryDsn?: string;
   dev?: boolean;
 }): string {
   const supabase = new URL(supabaseUrl).origin;
+  const sentry = sentryDsn ? [new URL(sentryDsn).origin] : [];
   const supabaseWs = supabase.replace(/^http/, "ws");
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -33,7 +37,7 @@ export function contentSecurityPolicy({
     "img-src": ["'self'", "data:", "blob:", supabase],
     "media-src": ["'self'", "blob:", supabase],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", supabase, supabaseWs],
+    "connect-src": ["'self'", supabase, supabaseWs, ...sentry],
     "worker-src": ["'self'", "blob:"],
     "frame-src": ["https://view.officeapps.live.com"],
     "frame-ancestors": ["'none'"],
@@ -45,7 +49,11 @@ export function contentSecurityPolicy({
   return policy.join("; ");
 }
 
-export function securityHeaders(options: { supabaseUrl: string; dev?: boolean }) {
+export function securityHeaders(options: {
+  supabaseUrl: string;
+  sentryDsn?: string;
+  dev?: boolean;
+}) {
   return [
     { key: "Content-Security-Policy", value: contentSecurityPolicy(options) },
     { key: "X-Content-Type-Options", value: "nosniff" },

@@ -30,6 +30,17 @@ describe("content security policy", () => {
     expect(directive("base-uri")).toEqual(["'self'"]);
   });
 
+  it("lets error reports reach Sentry only when a DSN is configured", () => {
+    expect(csp).not.toContain("sentry.io");
+    const withSentry = contentSecurityPolicy({
+      supabaseUrl: "https://abc.supabase.co",
+      sentryDsn: "https://key@o123.ingest.us.sentry.io/456",
+    });
+    expect(withSentry).toContain(
+      "connect-src 'self' https://abc.supabase.co wss://abc.supabase.co https://o123.ingest.us.sentry.io",
+    );
+  });
+
   it("only allows eval in development", () => {
     expect(directive("script-src")).not.toContain("'unsafe-eval'");
     const dev = contentSecurityPolicy({ supabaseUrl: "http://127.0.0.1:54321", dev: true });

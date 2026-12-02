@@ -22,3 +22,15 @@ test("the logo goes home, and the tab has an icon", async ({ page }) => {
   await expect(page.locator('link[rel="icon"][href*="icon.svg"]')).toBeAttached();
   expect((await page.request.get("/favicon.ico")).ok()).toBe(true);
 });
+
+test("shared links get a preview card", async ({ page }) => {
+  await page.goto("/");
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(og).toMatch(/\/opengraph-image\.png/);
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+  const image = await page.request.get(new URL(og!).pathname + new URL(og!).search);
+  expect(image.headers()["content-type"]).toBe("image/png");
+});

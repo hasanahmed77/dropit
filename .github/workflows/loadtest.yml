@@ -1,0 +1,63 @@
+name: Load test
+
+# Q-05: k6 against a production build of the app and a local Supabase in the runner, so the live
+# site and its free-tier quotas are never hammered. Run by hand, or when the load test changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - loadtest/**
+      - .github/workflows/loadtest.yml
+
+permissions:
+  contents: read
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SITE_URL: http://localhost:3100
+  PIN_SECRET: ci-test-only-pin-secret-0123456789abcdef
+  CRON_SECRET: ci-test-only-cron-secret
+
+jobs:
+  k6:
+    name: k6 viewer and PIN load test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      - run: supabase start -x studio,edge-runtime,logflare,vector,imgproxy,mailpit,realtime,postgres-meta
+      - name: Point the app at local Supabase
+        run: |
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(supabase status -o env | grep '^PUBLISHABLE_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$(supabase status -o env | grep '^SECRET_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Start the app
+        run: |
+          npx next start -p 3100 > app.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3100/ >/dev/null && break; sleep 1; done
+      - name: Seed a user, an open folder and two PIN folders
+        run: echo "SEED=$(node --experimental-strip-types loadtest/seed.mjs 2>/dev/null | tail -1)" >> "$GITHUB_ENV"
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6
+        run: |
+          mkdir -p loadtest/results
+          k6 run --quiet -e BASE=http://localhost:3100 -e SEED="$SEED" loadtest/viewer-and-pin.js
+      - name: Results in the job summary
+        if: always()
+        run: |
+          { echo "## k6: viewer and PIN"; echo; echo "Runner: GitHub-hosted ubuntu-latest (app, Supabase and k6 on one 4-vCPU VM)"; echo; cat loadtest/results/summary.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-results
+          path: |
+            loadtest/results/
+            app.log
+          retention-days: 30
