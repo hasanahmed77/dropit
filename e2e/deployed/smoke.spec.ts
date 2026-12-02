@@ -52,14 +52,16 @@ test("development-only pages don't exist here", async ({ request }) => {
 });
 
 test("icons and the share image are served", async ({ request }) => {
+  // Servers name the .ico type differently (image/x-icon locally, image/vnd.microsoft.icon on
+  // Vercel); both are the same format.
   for (const [path, type] of [
-    ["/icon.svg", "image/svg+xml"],
-    ["/favicon.ico", "image/x-icon"],
-    ["/apple-icon.png", "image/png"],
-    ["/opengraph-image.png", "image/png"],
-  ]) {
+    ["/icon.svg", /^image\/svg\+xml/],
+    ["/favicon.ico", /^image\/(x-icon|vnd\.microsoft\.icon)/],
+    ["/apple-icon.png", /^image\/png/],
+    ["/opengraph-image.png", /^image\/png/],
+  ] as const) {
     const res = await request.get(path);
     expect(res.status(), path).toBe(200);
-    expect(res.headers()["content-type"], path).toContain(type);
+    expect(res.headers()["content-type"], path).toMatch(type);
   }
 });
