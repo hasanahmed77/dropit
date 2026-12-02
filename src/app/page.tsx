@@ -98,7 +98,7 @@ export default function HomePage() {
             <p className="mt-6 text-lg text-muted">
               Upload tonight. Tomorrow, on any computer, type{" "}
               <MonoUrl
-                username="maya"
+                username="zary"
                 folder="thesis-defense"
                 highlight="folder"
                 className="text-ink"

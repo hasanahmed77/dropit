@@ -7,7 +7,7 @@ type Example = { path: string; files: { name: string; kind: string }[] };
 
 const EXAMPLES: Example[] = [
   {
-    path: "maya/thesis-defense",
+    path: "zary/thesis-defense",
     files: [
       { name: "defense-slides.pptx", kind: "PPTX" },
       { name: "results.pdf", kind: "PDF" },
@@ -15,14 +15,14 @@ const EXAMPLES: Example[] = [
     ],
   },
   {
-    path: "rafi/pitch-day",
+    path: "coco/pitch-day",
     files: [
       { name: "pitch-deck.pptx", kind: "PPTX" },
       { name: "market-numbers.xlsx", kind: "XLSX" },
     ],
   },
   {
-    path: "nadia/bio-lab-3",
+    path: "bat/bio-lab-3",
     files: [
       { name: "lab-report.pdf", kind: "PDF" },
       { name: "microscope-01.jpg", kind: "JPG" },
