@@ -104,7 +104,7 @@ sign-in (OAuth through Supabase Auth).
 - **`'unsafe-inline'` scripts.** Kept so pages stay statically prerendered; nonces would make every
   page dynamic. React's escaping and the strict `frame-ancestors`, `object-src` and `base-uri`
   rules carry the weight.
-- **No malware scanning yet.** The ClamAV worker (J-04) is deferred. The type allowlist (PDF,
+- **No malware scanning.** A ClamAV worker (J-04) was planned and dropped with the background-jobs epic. The type allowlist (PDF,
   Office documents, images, video) keeps executables out, but a malicious document is possible.
 - **Single admin, manual takedowns.** Reports wait for a human.
 - **Rate limits key on `x-forwarded-for`.** On Vercel that header is set by the platform; anywhere

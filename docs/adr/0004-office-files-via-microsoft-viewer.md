@@ -1,7 +1,7 @@
 # ADR 0004: Present Office files through Microsoft's web viewer
 
 - **Status:** Accepted (Sprint 5)
-- **Supersedes:** the plan's LibreOffice conversion worker (J-01–J-03, now deferred)
+- **Supersedes:** the plan's LibreOffice conversion worker (J-01–J-03, since dropped with the whole background-jobs epic)
 
 ## Context
 
@@ -44,7 +44,7 @@ https://ezdeck.vercel.app/<user>/<folder>/files/<id>/<original name>?exp=…&sig
 ## Alternatives considered
 
 - **LibreOffice to PDF (a worker):** loses animations and transitions, renders less faithfully, and
-  needs a host. Deferred, not dropped: the queue and worker are still the plan for virus scanning.
+  needs a host. At first deferred for virus scanning; later dropped entirely, as that alone didn't justify hosting a worker.
 - **Google Slides:** needs every file imported into a Google account, and supports only some
   animations.
 - **Download and open in PowerPoint:** perfect fidelity, but it needs PowerPoint on the classroom PC

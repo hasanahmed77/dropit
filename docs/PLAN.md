@@ -18,7 +18,7 @@ All of them are fixed in the backlog below.
 |---|---------|---------------|-----|
 | 1 | Uploading through Next.js API routes | Vercel serverless functions reject request bodies over ~4.5 MB. A pptx with video is 20–200 MB. | Browser uploads **directly to Supabase Storage** using signed upload URLs. Large files use resumable (TUS) uploads. The server never touches the file bytes. |
 | 2 | Public storage bucket | A PIN means nothing if the file URL is public. | **Private bucket.** The server checks folder, expiry and PIN, then issues a **short-lived signed URL** (about 5 min). |
-| 3 | Previewing PPTX in the browser | Browsers can't render PPTX. Office Online viewer needs a public URL, which conflicts with gap 2. LibreOffice can't run on Vercel. | A separate **background worker** (Docker, LibreOffice headless) converts PPTX/DOCX to PDF after upload. The viewer shows the PDF. The original stays downloadable. |
+| 3 | Previewing PPTX in the browser | Browsers can't render PPTX. Office Online viewer needs a public URL, which conflicts with gap 2. LibreOffice can't run on Vercel. | ~~A background worker converting PPTX/DOCX to PDF~~ (dropped). **As built:** Office files open in Microsoft's viewer through our own 5-minute signed link, with animations and transitions ([ADR 0004](adr/0004-office-files-via-microsoft-viewer.md)). |
 | 4 | 4-digit PIN | 10,000 combinations can be guessed in seconds without limits. Hashing alone doesn't help much either: a 10k space can be brute-forced offline if the DB leaks. | **Rate limiting is the real control** (in Postgres, atomic with the PIN check; see ADR 0003): 5 tries per minute per IP+folder, a hard lock per folder after 50 per hour. Store the PIN as an HMAC with a server-side pepper, so a DB leak alone isn't enough. |
 
 ### Smaller issues
@@ -43,11 +43,8 @@ flowchart LR
   N[Next.js on Vercel<br/>App Router, server actions] -->|SQL + RLS| DB[(Supabase Postgres)]
   N -->|signed URLs| ST[(Supabase Storage<br/>private bucket)]
   P -->|direct / resumable upload| ST
-  DB -->|pgmq queue| W[Worker on Fly.io<br/>LibreOffice + ClamAV]
-  W --> ST
-  W --> DB
-  DB -->|pg_cron nightly| DB
-  DB -->|Realtime| P
+  MS[Microsoft Office viewer] -->|5-minute signed link| N
+  C[Vercel Cron] -->|nightly cleanup| N
 ```
 
 ### Data model (v1)
@@ -88,12 +85,12 @@ You were right that **Celery is overkill**, but background jobs really are neede
 
 | Add | Justified because | Verdict |
 |-----|-------------------|---------|
-| **Supabase Queues (pgmq) + a worker service** | Conversion and malware scanning are slow and can't run on Vercel. This is the Celery/Redis pattern, but the queue lives in the Postgres you already have. | **Yes**, the strongest engineering story in the project |
+| ~~Supabase Queues (pgmq) + a worker service~~ | Planned for conversion and malware scanning. Office files went to Microsoft's viewer instead (ADR 0004), so the worker had no job left worth its hosting. | **Dropped** |
 | ~~Upstash Redis~~ | Planned for rate limiting; replaced by Postgres in Sprint 4 (ADR 0003): atomic with the PIN check, one fewer vendor | **Replaced** |
-| **pg_cron** | Nightly expiry cleanup of rows and storage objects | **Yes** |
+| **Nightly cleanup** | Expired folders' rows and storage objects. Built on Vercel Cron (Storage refuses SQL deletes, so pg_cron couldn't remove files) | **Yes** |
 | **Resumable uploads (TUS)** | Large files over bad campus Wi-Fi | **Yes** |
-| **Supabase Realtime** | Live "converting… / ready" status in the folder screen | **Yes**, small and visible |
-| **ClamAV in the worker** | Anonymous-viewable file hosts get abused. It keeps the domain off blocklists. | **Yes** |
+| ~~Supabase Realtime~~ | Only needed for a live "converting…" status | **Dropped** with the worker |
+| ~~ClamAV in the worker~~ | Dropped with the worker; the type allowlist and reports + takedowns remain (see the threat model) | **Dropped** |
 | **Sentry + k6 load test** | Real error tracking and real performance numbers for the README | **Yes** |
 | Kafka, Kubernetes, microservices, GraphQL | No problem here needs them. Experienced reviewers read them as padding. | **No** |
 
@@ -110,7 +107,7 @@ Full Scrum ceremonies are theater for one person. Keep the parts that produce ev
 - **Planning** (Monday, 30 min): pull stories up to the velocity.
 - **Review** (Sunday): release notes with a demo GIF.
 - **Retro:** three bullets in `docs/retros/sprint-N.md`.
-- **ADRs:** decisions go in `docs/adr/` (ADR-001 Supabase, 002 storage adapter and direct uploads, 003 pgmq over a Redis queue, 004 worker on Fly.io, 005 PIN HMAC + rate limiting).
+- **ADRs:** decisions go in `docs/adr/` (0001 Supabase, 0002 direct resumable uploads, 0003 PIN HMAC + rate limiting in Postgres, 0004 Office files via Microsoft's viewer).
 
 **Definition of Ready:** acceptance criteria written, points estimated, dependencies done.
 
@@ -126,7 +123,7 @@ Full Scrum ceremonies are theater for one person. Keep the parts that produce ev
 |-------|------|----------------|
 | Unit | Vitest | Username/slug validation, reserved words, expiry math, PIN HMAC, rate-limit keys, file-type detection, reorder logic |
 | Component | Vitest + Testing Library | PIN input (auto-advance, paste, backspace), segmented control, upload row states |
-| Integration | Vitest against **local Supabase in Docker** (`supabase start`) | Server actions and route handlers with a real DB and storage: create folder, signed upload, viewer access with expired/PIN/ready states, worker processing a fixture pptx |
+| Integration | Vitest against **local Supabase in Docker** (`supabase start`) | Server actions and route handlers with a real DB and storage: create folder, signed upload, viewer access with expired/PIN/ready states |
 | Database | pgTAP (`supabase test db`) | RLS: user A can't read or write user B's folders or files, anonymous users can't read tables directly |
 | End-to-end | Playwright | Sign in (test user) → claim username → new folder → upload → open viewer in a fresh browser context → PIN gate → expiry. Includes axe accessibility checks. |
 | Load | k6 (once, Sprint 7) | Viewer and PIN endpoint under concurrency. Results go in the README. |
@@ -138,7 +135,7 @@ CI (GitHub Actions) on every PR: lint → typecheck → unit → integration and
 
 ## 6. Product backlog
 
-Points in brackets. **Total: 146 points.**
+Points in brackets. **Planned: 146 points; 27 dropped with the background-jobs epic (E6).**
 
 ### E0 Foundations (13)
 - **F-01** [2] Next.js (App Router, TS strict), ESLint, Prettier, npm, folder structure
@@ -179,14 +176,18 @@ Points in brackets. **Total: 146 points.**
 - **P-03** [5] PIN gate: auto-submit on the 4th digit. A signed httpOnly cookie grants access to that folder only.
 - **P-04** [3] Rate limits: PIN tries per IP+folder and per folder, uploads per user. *(Built in Postgres instead of Upstash; see ADR 0003.)*
 
-### E6 Background jobs (30)
-- **J-01** [5] Enqueue a job when an upload completes (pgmq). Status column drives the UI.
-- **J-02** [5] Worker service (Node, Docker, Fly.io): poll the queue, retries with backoff, dead-letter queue, idempotent handlers
-- **J-03** [8] PPTX/DOCX → PDF conversion with LibreOffice headless. Store `preview_path`.
-- **J-04** [5] ClamAV scan: `scanning → ready | rejected`. The viewer only shows `ready` files.
-- **J-05** [3] Nightly pg_cron cleanup of expired folders: rows and storage objects
-- **J-06** [2] Live status in the folder screen via Supabase Realtime
-- **J-07** [2] `docker compose up` runs the worker next to local Supabase, so the whole system starts with one command
+### E6 Background jobs (30): dropped, except J-05
+
+Office files present through Microsoft's viewer instead of being converted ([ADR 0004](adr/0004-office-files-via-microsoft-viewer.md)),
+so the queue and worker had nothing left to justify hosting them. Closed as not planned.
+
+- ~~**J-01** [5] Enqueue a job when an upload completes (pgmq)~~
+- ~~**J-02** [5] Worker service (Node, Docker, Fly.io)~~
+- ~~**J-03** [8] PPTX/DOCX → PDF conversion with LibreOffice headless~~
+- ~~**J-04** [5] ClamAV scan~~
+- **J-05** [3] Nightly cleanup of expired folders: rows and storage objects. *(Shipped in Sprint 6 on Vercel Cron.)*
+- ~~**J-06** [2] Live status via Supabase Realtime~~
+- ~~**J-07** [2] `docker compose up` runs the worker next to local Supabase~~
 
 ### E7 Safety (9)
 - **S-01** [2] "Report this link" + reports table
@@ -197,7 +198,7 @@ Points in brackets. **Total: 146 points.**
 ### E8 Quality and launch (23)
 - **Q-01** [5] Full Playwright suite of critical paths, run against preview deploys in CI
 - **Q-02** [3] pgTAP RLS test suite
-- **Q-03** [2] Sentry (web and worker) + structured logs
+- **Q-03** [2] Sentry + structured logs
 - **Q-04** [3] Accessibility audit with axe + fixes
 - **Q-05** [3] k6 load test of viewer and PIN endpoint, results published
 - **Q-06** [3] README: architecture diagram, ADR index, demo GIF, live link, CI badge
@@ -215,8 +216,8 @@ Points in brackets. **Total: 146 points.**
 | **2** | Uploading works | U-01, U-02, U-03, U-04, D-04 | 18 |
 | **3** | **MVP: present from a real classroom PC** | V-01 – V-05, U-05 | 19 |
 | **4** | Privacy controls | P-01 – P-04, Q-02 | 17 |
-| **5** | Background jobs I: queue, worker, conversion | J-01, J-02, J-03, J-07 | 20 |
-| **6** | Background jobs II + safety | J-04, J-05, J-06, S-01, S-02, S-03 | 17 |
+| **5** | ~~Background jobs I~~ → presenting Office files: the PDF nudge, then Microsoft's viewer (ADR 0004) | ~~J-01, J-02, J-03, J-07~~ | 20 |
+| **6** | Safety + nightly cleanup | ~~J-04~~, J-05, ~~J-06~~, S-01, S-02, S-03 | 17 |
 | **7** | Hardening and launch | Q-01, Q-03 – Q-08, S-04 | 22 |
 | | | **Total** | **146** |
 
@@ -237,5 +238,5 @@ drop J-06, S-02 and Q-05 to a "v1.1" milestone rather than stretching sprints.
 2. **Real users** and a number to back it up
 3. A **green CI badge** and tests at every level, including RLS tests
 4. **ADRs and a threat model**: they show the reasons behind decisions
-5. **The worker + queue design** and **k6 numbers**: proof of thinking past CRUD
+5. **Decisions you can defend** (dropping the worker for Microsoft's viewer, rate limiting in Postgres) and **k6 numbers**: proof of thinking past CRUD
 6. A clean commit history, with closed issues linked to PRs and sprints on the board

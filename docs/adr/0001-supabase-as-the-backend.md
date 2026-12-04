@@ -23,7 +23,7 @@ our server.
 | Firebase (Auth, Firestore, Storage) | Good auth and storage, but a document store makes "unique slug per owner", ordering and joins awkward, and its security rules are a separate language that's hard to test in CI. |
 | Neon or Vercel Postgres + Auth.js + S3 or R2 | Three vendors and three sets of credentials, and we'd write the authorization layer ourselves. |
 | Our own API (e.g. FastAPI) + Postgres + S3 | The most control, and the most to build, host and secure, before the product exists. |
-| **Supabase** | Postgres, Auth (Google), Storage and queues in one project, with a free tier and a CLI that runs the whole stack locally in Docker. |
+| **Supabase** | Postgres, Auth (Google) and Storage in one project, with a free tier and a CLI that runs the whole stack locally in Docker. |
 
 ## Decision
 
